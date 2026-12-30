@@ -24,3 +24,21 @@ test('only expected permissions are allowed on WhatsApp Web', () => {
 test('user agent retains real Chrome version and removes wrapper tokens', () => {
   assert.equal(browserUserAgent('Mozilla/5.0 AWhatsapp/0.1.0 Chrome/156.0.0.0 Electron/45.5.0 Safari/537.36'), 'Mozilla/5.0 Chrome/156.0.0.0 Safari/537.36');
 });
+
+test('media is granted only for explicitly allowed device types and trusted origin', () => {
+  const { mediaCheckAllowed } = require('./policy.cjs');
+  assert.equal(mediaCheckAllowed(new Set(), HOME, 'audio'), false);
+  assert.equal(mediaCheckAllowed(new Set(['audio']), HOME, 'audio'), true);
+  assert.equal(mediaCheckAllowed(new Set(['audio']), HOME, 'video'), false);
+  assert.equal(mediaCheckAllowed(new Set(['audio']), HOME, 'unknown'), false);
+  assert.equal(mediaCheckAllowed(new Set(['audio', 'video']), HOME, 'unknown'), true);
+  assert.equal(mediaCheckAllowed(new Set(['audio', 'video']), 'https://other.example', 'audio'), false);
+});
+test('only trusted opener can open same-origin or empty call window', () => {
+  const { canOpenChild } = require('./policy.cjs');
+  assert.equal(canOpenChild(HOME, 'about:blank'), true);
+  assert.equal(canOpenChild(HOME, HOME + 'call'), true);
+  assert.equal(canOpenChild(HOME, 'https://other.example'), false);
+  assert.equal(canOpenChild('https://other.example', HOME), false);
+  assert.equal(canOpenChild(HOME, 'file:///tmp/file'), false);
+});

@@ -26,8 +26,19 @@ function isPermissionAllowed(permission, origin, mediaTypes = []) {
     mediaTypes.every(type => ['audio', 'video'].includes(type));
 }
 
+function mediaCheckAllowed(grants, origin, type) {
+  if (!isTrusted(origin)) return false;
+  if (type === 'audio' || type === 'video') return grants.has(type);
+  if (type === 'unknown') return grants.has('audio') && grants.has('video');
+  return false;
+}
+
+function canOpenChild(opener, target) {
+  return isTrusted(opener) && (isTrusted(target) || target === 'about:blank');
+}
+
 function browserUserAgent(agent) {
   return agent.replace(/\s(?:Electron|AWhatsapp|awhatsapp)\/[^\s]+/gi, '');
 }
 
-module.exports = { HOME, isTrusted, isExternal, isPermissionAllowed, browserUserAgent };
+module.exports = { HOME, isTrusted, isExternal, isPermissionAllowed, mediaCheckAllowed, canOpenChild, browserUserAgent };

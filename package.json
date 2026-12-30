@@ -1,7 +1,7 @@
 {
   "name": "awhatsapp",
   "productName": "AWhatsapp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "AWhatsapp \u2013 Unofficial WhatsApp Web desktop app for Linux",
   "author": "Andr\u00e9",
   "private": true,
@@ -9,7 +9,7 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test policy.test.cjs",
+    "test": "node --test *.test.cjs",
     "dist": "electron-builder --linux AppImage deb rpm --publish never"
   },
   "devDependencies": {
@@ -27,7 +27,8 @@
       "policy.cjs",
       "icon.png",
       "package.json",
-      "LICENSE"
+      "LICENSE",
+      "notifications.cjs"
     ],
     "linux": {
       "executableName": "awhatsapp",
@@ -46,7 +47,8 @@
           "Comment": "WhatsApp Web \u2013 unofficial desktop app",
           "StartupWMClass": "awhatsapp"
         }
-      }
+      },
+      "syncDesktopName": true
     },
     "deb": {
       "artifactName": "${productName}_${version}_${arch}.${ext}"
@@ -55,5 +57,6 @@
       "artifactName": "${productName}-${version}-${arch}.${ext}"
     }
   },
-  "homepage": "https://github.com/Andre21372/awhatsapp"
+  "homepage": "https://github.com/Andre21372/awhatsapp",
+  "desktopName": "awhatsapp.desktop"
 }

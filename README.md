@@ -39,10 +39,17 @@ npm run dist
 
 On Debian/Ubuntu install rpm and fakeroot to build all formats. GitHub Actions builds the AppImage, DEB and RPM formats; it does not automatically publish a public release. The first successful npm installation should be used to commit a package-lock.json and switch CI to npm ci.
 
-## Status (0.1.1)
+## Status (0.1.2)
 
 Initial prototype. Policy unit tests cover origin validation, permissions, external URLs and user agent handling. Actual WhatsApp login, persistence, notifications, attachments, audio/video calling and distro packaging must be verified on a real desktop before treating this as a stable release. Calling and other capabilities depend on what WhatsApp Web supports. No official WhatsApp affiliation or endorsement.
 
 ## License
 
 MIT for the AWhatsapp wrapper and original icon. WhatsApp Web and its content remain the property of their respective owners; Electron and Chromium have their own licenses.
+
+## Notifications and calling (0.1.2)
+
+- The taskbar badge follows WhatsApp Web's document-title unread count (typically unread chats, not individual messages). A compatible Linux dock is required. Zorin Dash supports the launcher badge API; some desktops may add their own notification count to the application count.
+- Press Alt to access **Notifications**, including a native test notification and a temporary badge test (3 for 10 seconds). If Web notifications do not appear, enable the optional generic unread-activity notifications. This option alerts on an increase while the app is unfocused, may duplicate Web notifications, and may not respect muted chats. It does not read or store chat content.
+- In **Permissions**, explicitly allow microphone and/or camera, then retry the call; reload WhatsApp if necessary. Permissions are scoped to web.whatsapp.com and can be revoked in the menu (end an active call before revoking). The app also supports sandboxed same-origin call windows.
+- Calling depends on WhatsApp Web's account-specific rollout. Test real calls, webcam, microphone and incoming calls on your desktop before relying on them.
