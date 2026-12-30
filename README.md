@@ -1,61 +1,167 @@
 # AWhatsapp
 
-![AWhatsapp icon](icon.png)
+[🇳🇱 Nederlandse handleiding](README.nl.md)
 
-AWhatsapp is an **unofficial** desktop wrapper for [WhatsApp Web](https://web.whatsapp.com/) for Linux. It is not affiliated with WhatsApp or Meta. It uses the actual web service, not a recreation, and has an original green chat-bubble A icon.
+<img src="icon.png" alt="AWhatsapp logo" width="100">
 
-## Install
+**An unofficial WhatsApp Web desktop app for Linux.** AWhatsapp wraps the genuine [WhatsApp Web](https://web.whatsapp.com/) service in a dedicated Electron window with Linux desktop integration. It is not affiliated with WhatsApp or Meta.
 
-GitHub Actions builds x86_64 and ARM64 packages. Download the matching artifact from a successful **Linux packages** workflow run and extract it first.
-
-| Distribution | Package | Installation |
-| --- | --- | --- |
-| Zorin OS, Ubuntu, Debian, Linux Mint | .deb | `sudo apt install ./AWhatsapp_*.deb` |
-| Fedora, openSUSE | .rpm | `sudo dnf install ./AWhatsapp-*.rpm` (Fedora) or `sudo zypper install ./AWhatsapp-*.rpm` (openSUSE) |
-| Arch, Manjaro, other Linux | AppImage | `chmod +x AWhatsapp*.AppImage`, then run the file |
-
-AppImage may require system FUSE support. DEB and RPM installations add AWhatsapp to the application menu. AppImage desktop integration depends on your distribution. Do not disable your Chromium sandbox to run this app.
-
-On first launch, follow the link-device instructions displayed by WhatsApp Web. Login data stays in a separate persistent Electron profile; it is not shared with your default browser. Use the Settings menu in the AWhatsapp system tray icon for permissions and notifications, Ctrl+R to reload, or the tray menu to clear the local session. To revoke the linked device on WhatsApp servers, use Linked devices on your phone.
+**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.1.6 (preview)
 
 ## Features
-- Independent window, own icon and separate persistent session.
-- Notifications via Electron/OS, file selection and downloads via Chromium.
-- Links to other HTTPS/HTTP sites open in the default browser.
-- System tray with a theme-aware monochrome AWhatsapp icon, settings, reload, session reset and explicit quit; the window menu is hidden by default (Alt reveals it).
-- Context isolation, Chromium renderer sandbox, no Node bridge, certificate validation, restricted permission requests.
-- No additional telemetry, proxies or third-party messaging API.
+
+- Persistent WhatsApp login, independent of your regular browser.
+- Desktop notifications and unread-chat count on compatible taskbars.
+- System tray with automatic light/dark icon, settings, and background operation.
+- Optional launch at login, start minimized, and close to tray.
+- Microphone and camera permission controls; calls depend on WhatsApp Web availability.
+- File selection and downloads through Chromium; external web links open in your default browser.
+- Tray menu follows the preferred system language (Dutch, English, German, French, Spanish, Italian and Portuguese; English fallback).
+- Info dialog with version and developer information.
+
+## Download
+
+1. Open [GitHub Actions – Linux packages](https://github.com/Andre21372/awhatsapp/actions/workflows/build.yml).
+2. Select the most recent **successful** build for the version you want. Sign in if access to the repository is restricted.
+3. Check your architecture with `uname -m`: choose **AWhatsapp-linux-x64** for `x86_64`, or **AWhatsapp-linux-arm64** for `aarch64`.
+4. Download the corresponding artifact under **Artifacts** and extract the ZIP into a new folder. It contains DEB, RPM and AppImage packages, plus a checksum file.
+5. Optional: verify the extracted packages from that folder with `sha256sum -c SHA256SUMS-x64.txt` (or `SHA256SUMS-arm64.txt` for ARM64). All entries should report OK.
+
+## Installation
+
+Open a terminal in the folder containing the extracted files. Choose **one** package format. Replace the example version with the actual downloaded version.
+
+### Zorin OS, Ubuntu, Debian, Linux Mint (.deb)
+
+```bash
+sudo apt install ./AWhatsapp_0.1.6_amd64.deb
+```
+
+For ARM64 use the package ending in `_arm64.deb`. AWhatsapp appears in the application launcher; alternatively run `awhatsapp` without sudo.
+
+### Fedora (.rpm)
+
+```bash
+sudo dnf install ./AWhatsapp-*.rpm
+```
+
+### openSUSE (.rpm)
+
+```bash
+sudo zypper install ./AWhatsapp-*.rpm
+```
+
+The RPM commands assume only one matching RPM in the extracted folder.
+
+### Arch Linux, Manjaro and other distributions (AppImage)
+
+If the distribution supports AppImage, move the AppImage to a permanent folder and make it executable. From a folder containing only the selected AWhatsapp AppImage:
+
+```bash
+chmod +x AWhatsapp*.AppImage
+./AWhatsapp*.AppImage
+```
+
+AppImage may require compatible FUSE support. Desktop menu integration depends on your distribution. Do not disable Chromium's sandbox or run the application as root to work around startup problems.
+
+## First use
+
+1. Open AWhatsapp from the application menu or launch the AppImage.
+2. Follow WhatsApp Web's instructions to link your phone (usually **Linked devices** → **Link a device**, then scan the QR code).
+3. Reopen the app to confirm your login is retained.
+
+The app uses a separate persistent Electron profile. It does not import cookies from your browser. WhatsApp Web functionality and account limits are determined by WhatsApp.
+
+## System tray and settings
+
+Click the AWhatsapp icon in the system tray (the notification area of the desktop panel). The context menu includes opening the window, settings, reload, clear login session, help, quit and **About AWhatsapp**. The window's menu bar is hidden by default; press **Alt** if you need the fallback menu.
+
+| Setting | What it does |
+| --- | --- |
+| Start on system startup | Launch AWhatsapp upon signing into your Linux desktop. |
+| Start minimized | Start with the window minimized. |
+| Close to system tray | Hide the window when you close it, keeping WhatsApp active for notifications. |
+
+All three options are independently configurable and off by default. To exit completely, choose **Quit AWhatsapp**. For AppImage autostart, keep the executable at the same path. If your desktop lacks a visible tray, launch AWhatsapp again to restore the existing window; do not enable close-to-tray if you cannot reopen it reliably.
+
+The tray icon changes automatically according to the system's light/dark color preference. The normal green launcher icon stays unchanged.
+
+| Light theme | Dark theme |
+| --- | --- |
+| <img src="tray-light.png" alt="Dark tray icon" width="40"> | <img src="tray-dark.png" alt="Light tray icon" width="40"> |
+
+## Notifications and unread badge
+
+- Enable notification preferences in WhatsApp Web and ensure your Linux desktop allows notifications.
+- Go to **Tray → Settings → Notifications → Test desktop notification** to check native notifications.
+- Use **Test taskbar badge (10 seconds)** to display a temporary counter of 3, then restore the actual count.
+- The badge uses WhatsApp Web's unread-chat title counter (not necessarily the number of individual messages). A compatible taskbar/dock is required.
+- Optional **Extra notifications for unread chats** produces a generic alert when the unread count increases while AWhatsapp is unfocused. It may duplicate normal alerts and may not respect muted chats. Leave it off if normal notifications work.
+
+When AWhatsapp is completely terminated it cannot receive desktop alerts. Keep it running in the background if you want notifications.
+
+## Voice and video calls
+
+Open **Tray → Settings → Permissions**, enable the microphone and/or camera, then confirm. Permissions are restricted to WhatsApp Web and may be revoked later (end active calls first). Reload WhatsApp if needed. Check your microphone and webcam in the Linux sound/device settings, too.
+
+Calling depends on the features available in WhatsApp Web for your account and on Linux hardware support. Voice/video calling is not yet confirmed on all systems; AWhatsapp cannot enable a feature unavailable in WhatsApp Web.
+
+## Updating
+
+1. Quit AWhatsapp fully through the tray.
+2. Download and extract the newer successful build for your architecture.
+3. Install the new DEB/RPM using the same installation command, or replace the existing AppImage at the same location.
+4. Open AWhatsapp again and check **About AWhatsapp**.
+
+For the DEB package you can check the installed version using:
+
+```bash
+dpkg-query -W awhatsapp
+```
+
+Updates normally preserve the linked session and local preferences. Do not uninstall or delete the profile first. Automatic in-app updates are not currently implemented.
+
+## Uninstalling and session reset
+
+Turn off **Start on system startup** and quit before uninstalling. On Debian-based systems run `sudo apt remove awhatsapp`; on Fedora `sudo dnf remove awhatsapp`; on openSUSE `sudo zypper remove awhatsapp`. For AppImage, delete the executable after disabling autostart.
+
+To clear local WhatsApp session data, use **Clear login session…** in the tray before removing the app. You will need to link the phone again. This is separate from revoking the linked device on WhatsApp servers via **Linked devices** on your phone. Package removal does not automatically erase your user profile.
+
+## Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| Download is not available | Wait for a successful build, sign into GitHub, and select the correct artifact. |
+| No tray icon | Check that your Linux shell supports system tray/AppIndicators. Press Alt inside the app for the fallback menu. |
+| No desktop notifications | Check desktop permission and Do Not Disturb, then use the built-in test. |
+| Badge missing | Use the badge test; some Linux docks do not support numeric badges. |
+| Microphone/camera blocked | Enable the device via Settings → Permissions and reload. Check the OS device. |
+| QR code reappears | Link the device again; verify that your profile was not cleared. |
+| AppImage does not open | Verify permissions and FUSE compatibility; use the native package if available. |
 
 ## Development
 
-Requires Node.js 24 and npm, plus Linux build tools.
+Requires Node.js 24 and npm. On Debian/Ubuntu install RPM and fakeroot tools to build every format.
 
-```sh
+```bash
+git clone https://github.com/Andre21372/awhatsapp.git
+cd awhatsapp
 npm install
 npm test
 npm start
 npm run dist
 ```
 
-On Debian/Ubuntu install rpm and fakeroot to build all formats. GitHub Actions builds the AppImage, DEB and RPM formats; it does not automatically publish a public release. The first successful npm installation should be used to commit a package-lock.json and switch CI to npm ci.
+GitHub Actions builds x64 and ARM64 DEB, RPM and AppImage artifacts. The repository currently distributes preview builds via Actions rather than versioned public releases.
 
-## Status (0.1.5)
+### Security and privacy
 
-Initial prototype. Policy unit tests cover origin validation, permissions, external URLs and user agent handling. User-reported testing on Zorin OS: DEB installation, login, reopening, desktop notifications and taskbar badge appear to work. Attachments, audio/video calling and testing other distributions remain open. Calling and other capabilities depend on what WhatsApp Web supports. No official WhatsApp affiliation or endorsement.
+The wrapper uses isolated, sandboxed web content without a Node bridge. HTTPS certificate validation stays enabled; microphone and camera permissions are restricted to WhatsApp Web. The badge reads only the document title, not chat content. The wrapper does not add telemetry, proxies or third-party messaging APIs. WhatsApp's own processing and terms still apply.
 
-## License
+### Validation status
 
-MIT for the AWhatsapp wrapper and original icon. WhatsApp Web and its content remain the property of their respective owners; Electron and Chromium have their own licenses.
+Installation, login, reopening, notifications and taskbar badge have been user-tested on Zorin OS. System tray, startup settings, theme changes and menu localization require desktop acceptance testing; voice/video calls, attachments and other distributions require further validation. Automated tests cover policy, notifications, autostart and tray-theme/language selection.
 
-## Notifications and calling (0.1.2)
+## License and credits
 
-- The taskbar badge follows WhatsApp Web's document-title unread count (typically unread chats, not individual messages). A compatible Linux dock is required. Zorin Dash supports the launcher badge API; some desktops may add their own notification count to the application count.
-- Open **System tray > Settings > Notifications**, including a native test notification and a temporary badge test (3 for 10 seconds). If Web notifications do not appear, enable the optional generic unread-activity notifications. This option alerts on an increase while the app is unfocused, may duplicate Web notifications, and may not respect muted chats. It does not read or store chat content.
-- In **System tray > Settings > Permissions**, explicitly allow microphone and/or camera, then retry the call; reload WhatsApp if necessary. Permissions are scoped to web.whatsapp.com and can be revoked in the menu (end an active call before revoking). The app also supports sandboxed same-origin call windows.
-- Calling depends on WhatsApp Web's account-specific rollout. Test real calls, webcam, microphone and incoming calls on your desktop before relying on them.
-
-### Startup and background operation
-
-From the AWhatsapp tray icon, open **Settings** to independently enable starting at login, starting minimized, and closing to the tray. All three are off by default. Autostart uses a per-user XDG desktop entry and supports installed packages and AppImages (keep the AppImage at its selected location). Close to tray keeps the app running for notifications; use **Quit AWhatsapp** to exit completely. Tray support depends on the Linux desktop; if the tray is not visible, relaunch AWhatsapp to reopen the window and use Alt to access the fallback menu.
-
-The system tray icon follows the OS color theme automatically (dark icon on light themes, white icon on dark themes), updating while the application runs. A subtle contrasting outline remains visible if the panel uses a different background from the OS theme. The regular green application icon is unchanged.
+AWhatsapp is developed by **André Scheermeijer** and licensed under the [MIT License](LICENSE). WhatsApp Web and third-party components remain the property of their respective owners.

@@ -1,0 +1,159 @@
+# AWhatsapp
+
+[🇬🇧 English documentation](README.md)
+
+<img src="icon.png" alt="AWhatsapp-logo" width="100">
+
+**Een onofficiële WhatsApp Web-desktopapp voor Linux.** AWhatsapp biedt de echte [WhatsApp Web](https://web.whatsapp.com/) in een eigen venster met integratie in het Linux-bureaublad. De app is niet verbonden aan WhatsApp of Meta.
+
+**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.1.6 (testversie)
+
+## Functionaliteit
+
+- WhatsApp gebruiken in een zelfstandig venster met een eigen, blijvende aanmeldsessie.
+- Desktopmeldingen en een teller voor ongelezen gesprekken bij het taakbalkpictogram (indien ondersteund).
+- Systeemvakpictogram dat automatisch wisselt tussen een licht en donker thema.
+- Opties voor automatisch starten, geminimaliseerd starten en sluiten naar het systeemvak.
+- Instellingen voor microfoon en camera; bellen hangt af van beschikbaarheid in WhatsApp Web.
+- Bestandskeuze en downloads via Chromium, externe links via de standaardbrowser.
+- Systeemvakmenu in de voorkeurstaal van Linux: Nederlands, Engels, Duits, Frans, Spaans, Italiaans en Portugees. Voor andere talen wordt Engels gebruikt.
+- Info-venster met versie en naam van de maker.
+
+## Downloaden
+
+1. Open [GitHub Actions – Linux packages](https://github.com/Andre21372/awhatsapp/actions/workflows/build.yml).
+2. Kies de nieuwste **geslaagde** build van de gewenste versie. Log in bij GitHub als toegang vereist is.
+3. Controleer je processorarchitectuur met `uname -m`. Kies bij `x86_64` het pakket **AWhatsapp-linux-x64** en bij `aarch64` het pakket **AWhatsapp-linux-arm64**.
+4. Download onder **Artifacts** het ZIP-bestand en pak het uit in een nieuwe map.
+5. Controleer desgewenst de checksums vanuit de uitgepakte map: `sha256sum -c SHA256SUMS-x64.txt` (of `SHA256SUMS-arm64.txt` voor ARM64).
+
+## Installeren
+
+Open een terminal in de uitgepakte map. Kies één pakketformaat. Vervang zo nodig het versienummer door dat van jouw gedownloade pakket.
+
+### Zorin OS, Ubuntu, Debian en Linux Mint (.deb)
+
+```bash
+sudo apt install ./AWhatsapp_0.1.6_amd64.deb
+```
+
+Voor ARM64 gebruik je het bestand dat eindigt op `_arm64.deb`. Start de app via het applicatiemenu of met `awhatsapp` (zonder sudo).
+
+### Fedora (.rpm)
+
+```bash
+sudo dnf install ./AWhatsapp-*.rpm
+```
+
+### openSUSE (.rpm)
+
+```bash
+sudo zypper install ./AWhatsapp-*.rpm
+```
+
+Zorg dat bij deze RPM-opdrachten slechts één bijpassend RPM-bestand in de map staat.
+
+### Arch Linux, Manjaro en overige distributies (AppImage)
+
+Plaats de AppImage op een vaste locatie, open een terminal in de map met alleen de geselecteerde AWhatsapp-AppImage en voer uit:
+
+```bash
+chmod +x AWhatsapp*.AppImage
+./AWhatsapp*.AppImage
+```
+
+AppImage kan FUSE-ondersteuning vereisen. Integratie in het applicatiemenu hangt af van je Linux-distributie. Start de app niet als root en schakel de Chromium-sandbox niet uit.
+
+## Eerste keer starten
+
+1. Open AWhatsapp.
+2. Volg de instructies van WhatsApp Web: open op je telefoon **Gekoppelde apparaten**, koppel een apparaat en scan de QR-code.
+3. Sluit AWhatsapp volledig af en open het opnieuw om de blijvende aanmeldsessie te controleren.
+
+De app gebruikt een eigen profiel, onafhankelijk van je normale browser. De beschikbare WhatsApp-functies worden bepaald door WhatsApp Web.
+
+## Systeemvak en instellingen
+
+Klik op het AWhatsapp-pictogram in het systeemvak van de taakbalk. Het menu bevat openen, instellingen, opnieuw laden, aanmeldsessie wissen, help, afsluiten en **Info over AWhatsapp**. De menubalk is standaard verborgen; druk op **Alt** om het reservemenu te openen.
+
+| Instelling | Werking |
+| --- | --- |
+| Starten met systeemstart | AWhatsapp opent automatisch bij aanmelden bij je Linux-bureaublad. |
+| Geminimaliseerd starten | Het venster is bij starten geminimaliseerd. |
+| Sluiten naar systeemvak | Het venster verdwijnt, maar AWhatsapp blijft op de achtergrond actief. |
+
+De drie opties staan standaard uit, zijn onafhankelijk instelbaar en worden onthouden. Kies **AWhatsapp afsluiten** om het programma echt te beëindigen. Houd de AppImage bij automatisch starten op dezelfde locatie. Als jouw bureaublad het systeemvak niet ondersteunt, start AWhatsapp opnieuw om het bestaande venster terug te halen.
+
+| Licht thema | Donker thema |
+| --- | --- |
+| <img src="tray-light.png" alt="Donker pictogram" width="40"> | <img src="tray-dark.png" alt="Licht pictogram" width="40"> |
+
+Het systeemvakpictogram volgt automatisch de systeemkleurvoorkeur. Het gewone groene app-pictogram blijft ongewijzigd.
+
+## Desktopmeldingen en taakbalkteller
+
+- Schakel meldingen in WhatsApp Web in en controleer de meldingsinstellingen van Linux.
+- Ga naar **Instellingen → Meldingen → Test desktopmelding** voor een test.
+- **Test taakbalkteller (10 seconden)** toont tijdelijk het getal 3.
+- De normale teller weerspiegelt het aantal ongelezen gesprekken uit de WhatsApp Web-titel, niet noodzakelijk het aantal individuele berichten.
+- Gebruik **Extra meldingen bij ongelezen gesprekken** alleen als gewone meldingen niet werken. Deze algemene melding kan dubbel verschijnen en houdt niet altijd rekening met gedempte gesprekken.
+
+AWhatsapp moet actief blijven voor desktopmeldingen. Gebruik daarom eventueel sluiten naar systeemvak.
+
+## Bellen en videobellen
+
+Ga naar **Instellingen → Toestemmingen** en schakel microfoon en/of camera in. Bevestig de toestemming en laad WhatsApp opnieuw als dat nodig is. Controleer ook de microfoon en camera in de Linux-systeeminstellingen. Beëindig een actief gesprek voordat je rechten intrekt.
+
+De belmogelijkheden hangen af van WhatsApp Web, je account en de hardware. Deze functionaliteit is nog niet op alle systemen bevestigd.
+
+## Een bestaande installatie bijwerken
+
+1. Sluit AWhatsapp volledig af via het systeemvak.
+2. Download en pak een nieuwere geslaagde build uit.
+3. Installeer het nieuwe DEB- of RPM-pakket met dezelfde installatieopdracht. Vervang bij AppImage het oude bestand op dezelfde locatie.
+4. Open AWhatsapp en controleer bij **Info over AWhatsapp** het versienummer.
+
+Op Zorin OS kun je de geïnstalleerde versie ook controleren met:
+
+```bash
+dpkg-query -W awhatsapp
+```
+
+De aanmeldsessie en instellingen blijven normaal bewaard. Verwijder hiervoor niet eerst de app of het profiel. Automatisch bijwerken vanuit de app is nog niet beschikbaar.
+
+## Verwijderen en aanmeldsessie wissen
+
+Schakel eerst **Starten met systeemstart** uit en sluit de app volledig af.
+
+- Zorin OS, Ubuntu, Debian, Linux Mint: `sudo apt remove awhatsapp`
+- Fedora: `sudo dnf remove awhatsapp`
+- openSUSE: `sudo zypper remove awhatsapp`
+- AppImage: verwijder het uitvoerbare AppImage-bestand.
+
+Wil je ook lokale WhatsApp-sessiedata wissen, kies dan vóór het verwijderen **Aanmeldsessie wissen…**. Je moet daarna opnieuw koppelen. Verwijder het gekoppelde apparaat afzonderlijk via WhatsApp op je telefoon als je de serverkoppeling wilt intrekken. Het verwijderen van een pakket wist het gebruikersprofiel niet automatisch.
+
+## Problemen oplossen
+
+| Probleem | Oplossing |
+| --- | --- |
+| Downloaden lukt niet | Controleer of de build is geslaagd, log in bij GitHub en kies het correcte artifact. |
+| Systeemvakpictogram ontbreekt | Controleer systeemvak-/AppIndicator-ondersteuning. Gebruik Alt voor het reservemenu. |
+| Geen desktopmelding | Controleer Niet storen, WhatsApp-meldingen en gebruik de testmelding. |
+| Geen taakbalkteller | Gebruik de testteller; niet ieder bureaublad ondersteunt een teller. |
+| Microfoon of camera werkt niet | Controleer Toestemmingen, laad WhatsApp opnieuw en controleer Linux. |
+| Opnieuw QR-code | Koppel opnieuw en controleer of het lokale profiel niet is gewist. |
+| AppImage start niet | Controleer uitvoerrechten en FUSE; gebruik zo mogelijk het native pakket. |
+
+## Privacy en beveiliging
+
+AWhatsapp gebruikt een geïsoleerd Chromium-venster met sandbox en zonder Node-brug. Microfoon- en cameratoegang worden beperkt tot WhatsApp Web. De taakbalkteller leest alleen de documenttitel, niet de inhoud van gesprekken. De wrapper voegt geen eigen telemetrie, proxy of externe berichten-API toe. WhatsApp zelf blijft onder zijn eigen voorwaarden vallen.
+
+## Teststatus en ontwikkeling
+
+Installatie, aanmelden, opnieuw openen, desktopmeldingen en taakbalkteller zijn door de gebruiker getest op Zorin OS. Systeemvak, opstartopties, themawisseling en vertalingen moeten nog in de praktijk worden bevestigd. Andere Linux-distributies, bijlagen en bellen/video worden nog nader getest. De automatische tests controleren onder meer beveiligingsregels, meldingen, opstartinstellingen, thema- en taalkeuze.
+
+Zie de [Engelstalige README](README.md#development) voor bouwinstructies voor ontwikkelaars.
+
+## Maker en licentie
+
+Ontwikkeld door **André Scheermeijer** onder de [MIT-licentie](LICENSE). AWhatsapp is een onafhankelijk project; WhatsApp Web en onderdelen van derden blijven eigendom van hun respectieve rechthebbenden.

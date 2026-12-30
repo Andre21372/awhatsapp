@@ -1,9 +1,9 @@
 {
   "name": "awhatsapp",
   "productName": "AWhatsapp",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "AWhatsapp \u2013 Unofficial WhatsApp Web desktop app for Linux",
-  "author": "Andr\u00e9",
+  "author": "Andr\u00e9 Scheermeijer",
   "private": true,
   "license": "MIT",
   "main": "main.cjs",
@@ -32,13 +32,14 @@
       "startup.cjs",
       "tray-theme.cjs",
       "tray-dark.png",
-      "tray-light.png"
+      "tray-light.png",
+      "locale.cjs"
     ],
     "linux": {
       "executableName": "awhatsapp",
       "icon": "icon.png",
       "category": "Network",
-      "maintainer": "Andr\u00e9",
+      "maintainer": "Andr\u00e9 Scheermeijer",
       "synopsis": "AWhatsapp \u2013 Unofficial WhatsApp Web desktop app",
       "target": [
         "AppImage",

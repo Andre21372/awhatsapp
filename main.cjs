@@ -4,6 +4,7 @@ const { app, BrowserWindow, Menu, dialog, session, shell, Notification, Tray, na
 const path = require('node:path');
 const fs = require('node:fs');
 const { autostartPath, status, setAutostart, behaviorFrom, shouldHideOnClose } = require('./startup.cjs');
+const { languageFor, translator } = require('./locale.cjs');
 const { iconName, watchTrayTheme } = require('./tray-theme.cjs');
 const { unreadTransition } = require('./notifications.cjs');
 const { HOME, isTrusted, isExternal, isPermissionAllowed, mediaCheckAllowed, canOpenChild, browserUserAgent } = require('./policy.cjs');
@@ -227,8 +228,8 @@ function createTray() {
 }
 
 function makeMenu() {
-  const nl = app.getLocale().startsWith('nl');
-  const label = (n, e) => nl ? n : e;
+  const language = languageFor(app.getPreferredSystemLanguages(), app.getLocale());
+  const label = translator(language);
   let startupStatus = 'foreign';
   try { startupStatus = status(autostartPath()); } catch {}
   const startupItems = [
@@ -318,10 +319,13 @@ function makeMenu() {
     ] },
     { label: label('Help', 'Help'), submenu: [
       { label: label('WhatsApp Helpcentrum', 'WhatsApp Help Center'), click: () => external('https://faq.whatsapp.com/') },
-      { label: label('Over AWhatsapp', 'About AWhatsapp'), click: () => dialog.showMessageBox(win, {
+      { label: label('Info over AWhatsapp', 'About AWhatsapp'), click: () => dialog.showMessageBox({
         type: 'info', title: 'AWhatsapp',
-        message: 'AWhatsapp ' + app.getVersion(),
-        detail: label('Onofficiële Linux-app voor WhatsApp Web. Niet verbonden aan WhatsApp of Meta.',
+        message: 'AWhatsapp',
+        icon: nativeImage.createFromPath(icon),
+        detail: label('Versie', 'Version') + ': ' + app.getVersion() + '\n' +
+          label('Ontwikkelaar', 'Developer') + ': André Scheermeijer\n\n' +
+          label('Onofficiële Linux-app voor WhatsApp Web. Niet verbonden aan WhatsApp of Meta.',
           'Unofficial Linux app for WhatsApp Web. Not affiliated with WhatsApp or Meta.')
       }) }
     ] }
@@ -335,9 +339,10 @@ function makeMenu() {
       { ...template[3], label: label('Instellingen', 'Settings') },
       { label: label('Opnieuw laden', 'Reload'), click: () => { showMain(); win?.loadURL(HOME).catch(() => {}); } },
       { label: label('Aanmeldsessie wissen…', 'Clear login session…'), click: () => { showMain(); resetSession(); } },
-      ...template[4].submenu,
+      template[4].submenu[0],
       { type: 'separator' },
-      { label: label('AWhatsapp afsluiten', 'Quit AWhatsapp'), click: () => app.quit() }
+      { label: label('AWhatsapp afsluiten', 'Quit AWhatsapp'), click: () => app.quit() },
+      template[4].submenu[1]
     ]));
   }
 }
