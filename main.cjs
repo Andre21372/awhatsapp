@@ -210,51 +210,53 @@ function makeMenu() {
     { label: label('Beeld', 'View'), submenu: [
       { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }
     ] },
-    { label: label('Toestemmingen', 'Permissions'), submenu: [
-      ...[['audio', 'Microfoon toestaan', 'Allow microphone'], ['video', 'Camera toestaan', 'Allow camera']].map(([type, nlLabel, enLabel]) => ({
-        type: 'checkbox', checked: mediaGrants.has(type), label: label(nlLabel, enLabel),
-        click: async item => {
-          if (item.checked) {
-            const answer = await dialog.showMessageBox(win, {
-              type: 'question', title: 'AWhatsapp',
-              message: label(nlLabel, enLabel) + '?',
-              detail: label('Alleen web.whatsapp.com krijgt deze toestemming. Je kunt dit later weer uitzetten.',
-                'Only web.whatsapp.com receives this permission. You can revoke it later.'),
-              buttons: [label('Annuleren', 'Cancel'), label('Toestaan', 'Allow')], defaultId: 0, cancelId: 0
-            });
-            if (answer.response !== 1) { item.checked = mediaGrants.has(type); return; }
+    { label: label('⚙ Instellingen', '⚙ Settings'), submenu: [
+      { label: label('Toestemmingen', 'Permissions'), submenu: [
+        ...[['audio', 'Microfoon toestaan', 'Allow microphone'], ['video', 'Camera toestaan', 'Allow camera']].map(([type, nlLabel, enLabel]) => ({
+          type: 'checkbox', checked: mediaGrants.has(type), label: label(nlLabel, enLabel),
+          click: async item => {
+            if (item.checked) {
+              const answer = await dialog.showMessageBox(win, {
+                type: 'question', title: 'AWhatsapp',
+                message: label(nlLabel, enLabel) + '?',
+                detail: label('Alleen web.whatsapp.com krijgt deze toestemming. Je kunt dit later weer uitzetten.',
+                  'Only web.whatsapp.com receives this permission. You can revoke it later.'),
+                buttons: [label('Annuleren', 'Cancel'), label('Toestaan', 'Allow')], defaultId: 0, cancelId: 0
+              });
+              if (answer.response !== 1) { item.checked = mediaGrants.has(type); return; }
+            }
+            if (!setMediaGrant(type, item.checked)) item.checked = mediaGrants.has(type);
           }
-          if (!setMediaGrant(type, item.checked)) item.checked = mediaGrants.has(type);
-        }
-      })),
-      { type: 'separator' },
-      { label: label('WhatsApp opnieuw laden', 'Reload WhatsApp'), click: () => win?.loadURL(HOME).catch(() => {}) }
-    ] },
-    { label: label('Meldingen', 'Notifications'), submenu: [
-      { label: label('Test desktopmelding', 'Test desktop notification'), click: () => {
-        testNotice?.close();
-        testNotice = showNotification(label('Dit is een testmelding van AWhatsapp.', 'This is an AWhatsapp test notification.'), error =>
-          dialog.showMessageBox(win, { type: 'warning', message: label('Desktopmelding mislukt', 'Desktop notification failed'), detail: error }));
-      } },
-      { label: label('Test taakbalkteller (10 seconden)', 'Test taskbar badge (10 seconds)'), click: testBadge },
-      { type: 'separator' },
-      { type: 'checkbox', checked: fallback,
-        label: label('Extra meldingen bij ongelezen gesprekken', 'Extra notifications for unread chats'),
-        click: async item => {
-          if (item.checked) {
-            const result = await dialog.showMessageBox(win, {
-              type: 'info',
-              title: 'AWhatsapp',
-              message: label('Extra meldingen inschakelen?', 'Enable extra notifications?'),
-              detail: label('Gebruik dit als WhatsApp Web geen desktopmeldingen toont. Je krijgt alleen een algemene melding wanneer het aantal ongelezen gesprekken stijgt terwijl AWhatsapp niet actief is. Dit kan dubbele meldingen geven en volgt niet altijd gedempte gesprekken. Zet dit uit als je de normale meldingen gebruikt.',
-              'Use this when WhatsApp Web notifications do not appear. A generic notification is displayed only when the unread chat counter increases while AWhatsapp is unfocused. It may duplicate Web notifications and may not respect muted chats. Turn off when normal notifications work.'),
-              buttons: [label('Annuleren', 'Cancel'), label('Inschakelen', 'Enable')], defaultId: 0, cancelId: 0
-            });
-            if (result.response !== 1) { item.checked = fallback; return; }
+        })),
+        { type: 'separator' },
+        { label: label('WhatsApp opnieuw laden', 'Reload WhatsApp'), click: () => win?.loadURL(HOME).catch(() => {}) }
+      ] },
+      { label: label('Meldingen', 'Notifications'), submenu: [
+        { label: label('Test desktopmelding', 'Test desktop notification'), click: () => {
+          testNotice?.close();
+          testNotice = showNotification(label('Dit is een testmelding van AWhatsapp.', 'This is an AWhatsapp test notification.'), error =>
+            dialog.showMessageBox(win, { type: 'warning', message: label('Desktopmelding mislukt', 'Desktop notification failed'), detail: error }));
+        } },
+        { label: label('Test taakbalkteller (10 seconden)', 'Test taskbar badge (10 seconds)'), click: testBadge },
+        { type: 'separator' },
+        { type: 'checkbox', checked: fallback,
+          label: label('Extra meldingen bij ongelezen gesprekken', 'Extra notifications for unread chats'),
+          click: async item => {
+            if (item.checked) {
+              const result = await dialog.showMessageBox(win, {
+                type: 'info',
+                title: 'AWhatsapp',
+                message: label('Extra meldingen inschakelen?', 'Enable extra notifications?'),
+                detail: label('Gebruik dit als WhatsApp Web geen desktopmeldingen toont. Je krijgt alleen een algemene melding wanneer het aantal ongelezen gesprekken stijgt terwijl AWhatsapp niet actief is. Dit kan dubbele meldingen geven en volgt niet altijd gedempte gesprekken. Zet dit uit als je de normale meldingen gebruikt.',
+                'Use this when WhatsApp Web notifications do not appear. A generic notification is displayed only when the unread chat counter increases while AWhatsapp is unfocused. It may duplicate Web notifications and may not respect muted chats. Turn off when normal notifications work.'),
+                buttons: [label('Annuleren', 'Cancel'), label('Inschakelen', 'Enable')], defaultId: 0, cancelId: 0
+              });
+              if (result.response !== 1) { item.checked = fallback; return; }
+            }
+            if (!savePreferences(item.checked)) item.checked = fallback;
           }
-          if (!savePreferences(item.checked)) item.checked = fallback;
         }
-      }
+      ] },
     ] },
     { label: label('Help', 'Help'), submenu: [
       { label: label('WhatsApp Helpcentrum', 'WhatsApp Help Center'), click: () => external('https://faq.whatsapp.com/') },
@@ -311,7 +313,7 @@ async function start() {
 
   win = new BrowserWindow({
     title: 'AWhatsapp', width: 1180, height: 800, minWidth: 420, minHeight: 450,
-    icon, autoHideMenuBar: true, backgroundColor: '#111b21',
+    icon, autoHideMenuBar: false, backgroundColor: '#111b21',
     webPreferences: {
       session: ses, contextIsolation: true, nodeIntegration: false,
       sandbox: true, webSecurity: true, allowRunningInsecureContent: false,
@@ -353,6 +355,7 @@ async function start() {
   });
   // The remote page has no preload or Node bridge. Native downloads use Electron's defaults.
   makeMenu();
+  win.setMenuBarVisibility(true);
   await win.loadURL(HOME).catch(() => {});
 }
 
