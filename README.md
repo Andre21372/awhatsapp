@@ -22,7 +22,7 @@ On first launch, follow the link-device instructions displayed by WhatsApp Web. 
 - Independent window, own icon and separate persistent session.
 - Notifications via Electron/OS, file selection and downloads via Chromium.
 - Links to other HTTPS/HTTP sites open in the default browser.
-- System tray with the AWhatsapp icon, settings, reload, session reset and explicit quit; the window menu is hidden by default (Alt reveals it).
+- System tray with a theme-aware monochrome AWhatsapp icon, settings, reload, session reset and explicit quit; the window menu is hidden by default (Alt reveals it).
 - Context isolation, Chromium renderer sandbox, no Node bridge, certificate validation, restricted permission requests.
 - No additional telemetry, proxies or third-party messaging API.
 
@@ -39,7 +39,7 @@ npm run dist
 
 On Debian/Ubuntu install rpm and fakeroot to build all formats. GitHub Actions builds the AppImage, DEB and RPM formats; it does not automatically publish a public release. The first successful npm installation should be used to commit a package-lock.json and switch CI to npm ci.
 
-## Status (0.1.4)
+## Status (0.1.5)
 
 Initial prototype. Policy unit tests cover origin validation, permissions, external URLs and user agent handling. User-reported testing on Zorin OS: DEB installation, login, reopening, desktop notifications and taskbar badge appear to work. Attachments, audio/video calling and testing other distributions remain open. Calling and other capabilities depend on what WhatsApp Web supports. No official WhatsApp affiliation or endorsement.
 
@@ -57,3 +57,5 @@ MIT for the AWhatsapp wrapper and original icon. WhatsApp Web and its content re
 ### Startup and background operation
 
 From the AWhatsapp tray icon, open **Settings** to independently enable starting at login, starting minimized, and closing to the tray. All three are off by default. Autostart uses a per-user XDG desktop entry and supports installed packages and AppImages (keep the AppImage at its selected location). Close to tray keeps the app running for notifications; use **Quit AWhatsapp** to exit completely. Tray support depends on the Linux desktop; if the tray is not visible, relaunch AWhatsapp to reopen the window and use Alt to access the fallback menu.
+
+The system tray icon follows the OS color theme automatically (dark icon on light themes, white icon on dark themes), updating while the application runs. A subtle contrasting outline remains visible if the panel uses a different background from the OS theme. The regular green application icon is unchanged.

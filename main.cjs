@@ -1,9 +1,10 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, dialog, session, shell, Notification, Tray, nativeImage } = require('electron');
+const { app, BrowserWindow, Menu, dialog, session, shell, Notification, Tray, nativeImage, nativeTheme } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { autostartPath, status, setAutostart, behaviorFrom, shouldHideOnClose } = require('./startup.cjs');
+const { iconName, watchTrayTheme } = require('./tray-theme.cjs');
 const { unreadTransition } = require('./notifications.cjs');
 const { HOME, isTrusted, isExternal, isPermissionAllowed, mediaCheckAllowed, canOpenChild, browserUserAgent } = require('./policy.cjs');
 
@@ -11,6 +12,7 @@ app.setName('AWhatsapp');
 app.setDesktopName('awhatsapp.desktop');
 let win;
 let tray;
+let stopTrayTheme;
 let behavior = behaviorFrom();
 let quitting = false;
 let resetting = false;
@@ -121,7 +123,10 @@ if (!lock) {
   app.quit();
 } else {
   app.on('second-instance', showMain);
-  app.on('will-quit', () => { if (tray && !tray.isDestroyed()) tray.destroy(); });
+  app.on('will-quit', () => {
+    stopTrayTheme?.();
+    if (tray && !tray.isDestroyed()) tray.destroy();
+  });
   app.on('before-quit', () => {
     quitting = true;
     if (badgeTestTimer) clearTimeout(badgeTestTimer);
@@ -198,13 +203,24 @@ function showMain() {
   win.focus();
 }
 
+function trayImage(name) {
+  const themed = nativeImage.createFromPath(path.join(__dirname, name));
+  return (themed.isEmpty() ? nativeImage.createFromPath(icon) : themed).resize({ width: 32, height: 32 });
+}
+
 function createTray() {
   try {
-    tray = new Tray(nativeImage.createFromPath(icon).resize({ width: 32, height: 32 }));
+    tray = new Tray(trayImage(iconName(nativeTheme.shouldUseDarkColors)));
+    stopTrayTheme = watchTrayTheme(nativeTheme, name => {
+      if (!tray || tray.isDestroyed()) return;
+      try { tray.setImage(trayImage(name)); }
+      catch (error) { console.warn('AWhatsapp: tray theme update failed:', error.message); }
+    });
     tray.setToolTip('AWhatsapp');
     tray.on('click', showMain);
   } catch (error) {
     console.warn('AWhatsapp: system tray unavailable:', error.message);
+    stopTrayTheme?.();
     if (tray && !tray.isDestroyed()) tray.destroy();
     tray = null;
   }
