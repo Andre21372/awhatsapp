@@ -1,14 +1,17 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, dialog, session, shell, Notification } = require('electron');
+const { app, BrowserWindow, Menu, dialog, session, shell, Notification, Tray, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const { autostartPath, status, setAutostart, behaviorFrom, shouldHideOnClose } = require('./startup.cjs');
 const { unreadTransition } = require('./notifications.cjs');
 const { HOME, isTrusted, isExternal, isPermissionAllowed, mediaCheckAllowed, canOpenChild, browserUserAgent } = require('./policy.cjs');
 
 app.setName('AWhatsapp');
 app.setDesktopName('awhatsapp.desktop');
 let win;
+let tray;
+let behavior = behaviorFrom();
 let quitting = false;
 let resetting = false;
 let loadingError = false;
@@ -44,21 +47,23 @@ function loadPreferences() {
   try {
     const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     fallback = settings.fallback === true;
+    behavior = behaviorFrom(settings);
     for (const type of ['audio', 'video']) if (Array.isArray(settings.media) && settings.media.includes(type)) mediaGrants.add(type);
   } catch { fallback = false; }
 }
 
-function savePreferences(value = fallback, grants = mediaGrants) {
-  // Save only notification and device permission preferences; never store message content or unread counts.
+function savePreferences(value = fallback, grants = mediaGrants, nextBehavior = behavior) {
+  // Save local app preferences; never store message content or unread counts.
   try {
     const temporary = settingsPath + '.tmp';
-    fs.writeFileSync(temporary, JSON.stringify({ fallback: value, media: [...grants] }) + '\n', { mode: 0o600 });
+    fs.writeFileSync(temporary, JSON.stringify({ fallback: value, media: [...grants], ...nextBehavior }) + '\n', { mode: 0o600 });
     fs.renameSync(temporary, settingsPath);
     fallback = value;
+    behavior = nextBehavior;
     if (!fallback) unreadNotice?.close();
     return true;
   } catch {
-    dialog.showErrorBox('AWhatsapp', 'Meldingsvoorkeur kon niet worden opgeslagen. / Could not save notification preference.');
+    dialog.showErrorBox('AWhatsapp', 'Instellingen konden niet worden opgeslagen. / Could not save preferences.');
     return false;
   }
 }
@@ -74,11 +79,7 @@ function showNotification(body, onFailure) {
   notice.on('close', remove);
   notice.on('click', () => {
     remove();
-    if (win && !win.isDestroyed()) {
-      if (win.isMinimized()) win.restore();
-      win.show();
-      win.focus();
-    }
+    showMain();
   });
   notice.on('failed', (_event, error) => { remove(); onFailure?.(String(error || 'Notification failed')); });
   try { notice.show(); } catch (error) { remove(); onFailure?.(String(error.message)); return null; }
@@ -119,12 +120,8 @@ const lock = app.requestSingleInstanceLock();
 if (!lock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (!win || win.isDestroyed()) return;
-    if (win.isMinimized()) win.restore();
-    win.show();
-    win.focus();
-  });
+  app.on('second-instance', showMain);
+  app.on('will-quit', () => { if (tray && !tray.isDestroyed()) tray.destroy(); });
   app.on('before-quit', () => {
     quitting = true;
     if (badgeTestTimer) clearTimeout(badgeTestTimer);
@@ -194,10 +191,50 @@ function installNavigationGuards(wc, allowBlank = false) {
   });
 }
 
+function showMain() {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function createTray() {
+  try {
+    tray = new Tray(nativeImage.createFromPath(icon).resize({ width: 32, height: 32 }));
+    tray.setToolTip('AWhatsapp');
+    tray.on('click', showMain);
+  } catch (error) {
+    console.warn('AWhatsapp: system tray unavailable:', error.message);
+    if (tray && !tray.isDestroyed()) tray.destroy();
+    tray = null;
+  }
+}
+
 function makeMenu() {
   const nl = app.getLocale().startsWith('nl');
   const label = (n, e) => nl ? n : e;
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
+  let startupStatus = 'foreign';
+  try { startupStatus = status(autostartPath()); } catch {}
+  const startupItems = [
+    { type: 'checkbox', label: label('Starten met systeemstart', 'Start on system startup'),
+      checked: startupStatus === 'enabled', enabled: app.isPackaged && startupStatus !== 'foreign',
+      click: item => {
+        try {
+          setAutostart(autostartPath(), item.checked, process.env.APPIMAGE || process.execPath);
+        } catch (error) {
+          showMain();
+          dialog.showErrorBox('AWhatsapp', label('Automatisch starten kon niet worden ingesteld: ', 'Could not configure startup: ') + error.message);
+        } finally { makeMenu(); }
+      }
+    },
+    ...[['startMinimized', 'Geminimaliseerd starten', 'Start minimized'],
+        ['closeToTray', 'Sluiten naar systeemvak', 'Close to system tray']].map(([key, n, e]) => ({
+      type: 'checkbox', label: label(n, e), checked: behavior[key],
+      enabled: key !== 'closeToTray' || !!(tray && !tray.isDestroyed()),
+      click: item => { savePreferences(fallback, mediaGrants, { ...behavior, [key]: item.checked }); makeMenu(); }
+    }))
+  ];
+  const template = [
     { label: 'AWhatsapp', submenu: [
       { label: label('Opnieuw laden', 'Reload'), accelerator: 'Ctrl+R', click: () => win?.loadURL(HOME).catch(() => {}) },
       { label: label('Aanmeldsessie wissen…', 'Clear login session…'), click: resetSession },
@@ -211,11 +248,13 @@ function makeMenu() {
       { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }
     ] },
     { label: label('⚙ Instellingen', '⚙ Settings'), submenu: [
+      ...startupItems, { type: 'separator' },
       { label: label('Toestemmingen', 'Permissions'), submenu: [
         ...[['audio', 'Microfoon toestaan', 'Allow microphone'], ['video', 'Camera toestaan', 'Allow camera']].map(([type, nlLabel, enLabel]) => ({
           type: 'checkbox', checked: mediaGrants.has(type), label: label(nlLabel, enLabel),
           click: async item => {
             if (item.checked) {
+              showMain();
               const answer = await dialog.showMessageBox(win, {
                 type: 'question', title: 'AWhatsapp',
                 message: label(nlLabel, enLabel) + '?',
@@ -223,9 +262,10 @@ function makeMenu() {
                   'Only web.whatsapp.com receives this permission. You can revoke it later.'),
                 buttons: [label('Annuleren', 'Cancel'), label('Toestaan', 'Allow')], defaultId: 0, cancelId: 0
               });
-              if (answer.response !== 1) { item.checked = mediaGrants.has(type); return; }
+              if (answer.response !== 1) { makeMenu(); return; }
             }
-            if (!setMediaGrant(type, item.checked)) item.checked = mediaGrants.has(type);
+            setMediaGrant(type, item.checked);
+            makeMenu();
           }
         })),
         { type: 'separator' },
@@ -243,6 +283,7 @@ function makeMenu() {
           label: label('Extra meldingen bij ongelezen gesprekken', 'Extra notifications for unread chats'),
           click: async item => {
             if (item.checked) {
+              showMain();
               const result = await dialog.showMessageBox(win, {
                 type: 'info',
                 title: 'AWhatsapp',
@@ -251,9 +292,10 @@ function makeMenu() {
                 'Use this when WhatsApp Web notifications do not appear. A generic notification is displayed only when the unread chat counter increases while AWhatsapp is unfocused. It may duplicate Web notifications and may not respect muted chats. Turn off when normal notifications work.'),
                 buttons: [label('Annuleren', 'Cancel'), label('Inschakelen', 'Enable')], defaultId: 0, cancelId: 0
               });
-              if (result.response !== 1) { item.checked = fallback; return; }
+              if (result.response !== 1) { makeMenu(); return; }
             }
-            if (!savePreferences(item.checked)) item.checked = fallback;
+            savePreferences(item.checked);
+            makeMenu();
           }
         }
       ] },
@@ -267,7 +309,21 @@ function makeMenu() {
           'Unofficial Linux app for WhatsApp Web. Not affiliated with WhatsApp or Meta.')
       }) }
     ] }
-  ]));
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  if (win && !win.isDestroyed()) win.setMenuBarVisibility(false);
+  if (tray && !tray.isDestroyed()) {
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: label('AWhatsapp openen', 'Open AWhatsapp'), click: showMain },
+      { type: 'separator' },
+      { ...template[3], label: label('Instellingen', 'Settings') },
+      { label: label('Opnieuw laden', 'Reload'), click: () => { showMain(); win?.loadURL(HOME).catch(() => {}); } },
+      { label: label('Aanmeldsessie wissen…', 'Clear login session…'), click: () => { showMain(); resetSession(); } },
+      ...template[4].submenu,
+      { type: 'separator' },
+      { label: label('AWhatsapp afsluiten', 'Quit AWhatsapp'), click: () => app.quit() }
+    ]));
+  }
 }
 
 async function start() {
@@ -313,11 +369,22 @@ async function start() {
 
   win = new BrowserWindow({
     title: 'AWhatsapp', width: 1180, height: 800, minWidth: 420, minHeight: 450,
-    icon, autoHideMenuBar: false, backgroundColor: '#111b21',
+    icon, show: false, autoHideMenuBar: true, backgroundColor: '#111b21',
     webPreferences: {
       session: ses, contextIsolation: true, nodeIntegration: false,
       sandbox: true, webSecurity: true, allowRunningInsecureContent: false,
       spellcheck: true, webviewTag: false
+    }
+  });
+  if (behavior.startMinimized) {
+    win.showInactive();
+    win.minimize();
+  } else win.show();
+  createTray();
+  win.on('close', event => {
+    if (shouldHideOnClose(behavior, !!(tray && !tray.isDestroyed()), quitting, resetting)) {
+      event.preventDefault();
+      win.hide();
     }
   });
   const wc = win.webContents;
@@ -355,7 +422,7 @@ async function start() {
   });
   // The remote page has no preload or Node bridge. Native downloads use Electron's defaults.
   makeMenu();
-  win.setMenuBarVisibility(true);
+  win.setMenuBarVisibility(false);
   await win.loadURL(HOME).catch(() => {});
 }
 
@@ -375,7 +442,7 @@ async function resetSession() {
     win.destroy();
     await ses.clearStorageData();
     await ses.clearCache();
-    fs.rmSync(settingsPath, { force: true });
+    savePreferences(false, new Set());
     app.relaunch();
     app.exit(0);
   } catch {
