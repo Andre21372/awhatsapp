@@ -1,2 +1,48 @@
-# awhatsapp
-Unofficial WhatsApp Web desktop app for Linux
+# AWhatsapp
+
+![AWhatsapp icon](icon.png)
+
+AWhatsapp is an **unofficial** desktop wrapper for [WhatsApp Web](https://web.whatsapp.com/) for Linux. It is not affiliated with WhatsApp or Meta. It uses the actual web service, not a recreation, and has an original green chat-bubble A icon.
+
+## Install
+
+GitHub Actions builds x86_64 and ARM64 packages. Download the matching artifact from a successful **Linux packages** workflow run and extract it first.
+
+| Distribution | Package | Installation |
+| --- | --- | --- |
+| Zorin OS, Ubuntu, Debian, Linux Mint | .deb | `sudo apt install ./awhatsapp_*.deb` |
+| Fedora, openSUSE | .rpm | `sudo dnf install ./awhatsapp-*.rpm` (Fedora) or `sudo zypper install ./awhatsapp-*.rpm` (openSUSE) |
+| Arch, Manjaro, other Linux | AppImage | `chmod +x AWhatsapp*.AppImage`, then run the file |
+
+AppImage may require system FUSE support. DEB and RPM installations add AWhatsapp to the application menu. AppImage desktop integration depends on your distribution. Do not disable your Chromium sandbox to run this app.
+
+On first launch, follow the link-device instructions displayed by WhatsApp Web. Login data stays in a separate persistent Electron profile; it is not shared with your default browser. Use Alt to show the native menu, Ctrl+R to reload, or the AWhatsapp menu to clear the local session. To revoke the linked device on WhatsApp servers, use Linked devices on your phone.
+
+## Features
+- Independent window, own icon and separate persistent session.
+- Notifications via Electron/OS, file selection and downloads via Chromium.
+- Links to other HTTPS/HTTP sites open in the default browser.
+- Native menu with zoom, reload, session reset and about information.
+- Context isolation, Chromium renderer sandbox, no Node bridge, certificate validation, restricted permission requests.
+- No additional telemetry, proxies or third-party messaging API.
+
+## Development
+
+Requires Node.js 24 and npm, plus Linux build tools.
+
+```sh
+npm install
+npm test
+npm start
+npm run dist
+```
+
+On Debian/Ubuntu install rpm and fakeroot to build all formats. GitHub Actions builds the AppImage, DEB and RPM formats; it does not automatically publish a public release. The first successful npm installation should be used to commit a package-lock.json and switch CI to npm ci.
+
+## Status (0.1.0)
+
+Initial prototype. Policy unit tests cover origin validation, permissions, external URLs and user agent handling. Actual WhatsApp login, persistence, notifications, attachments, audio/video calling and distro packaging must be verified on a real desktop before treating this as a stable release. Calling and other capabilities depend on what WhatsApp Web supports. No official WhatsApp affiliation or endorsement.
+
+## License
+
+MIT for the AWhatsapp wrapper and original icon. WhatsApp Web and its content remain the property of their respective owners; Electron and Chromium have their own licenses.
