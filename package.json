@@ -1,7 +1,7 @@
 {
   "name": "awhatsapp",
   "productName": "AWhatsapp",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": "AWhatsapp \u2013 Unofficial WhatsApp Web desktop app for Linux",
   "author": "Andr\u00e9 Scheermeijer",
   "private": true,
@@ -33,7 +33,13 @@
       "tray-theme.cjs",
       "tray-dark.png",
       "tray-light.png",
-      "locale.cjs"
+      "locale.cjs",
+      "desktop.cjs",
+      "desktop-runtime.cjs",
+      "panel.html",
+      "panel.css",
+      "panel-renderer.js",
+      "panel-preload.cjs"
     ],
     "linux": {
       "executableName": "awhatsapp",

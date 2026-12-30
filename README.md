@@ -6,7 +6,7 @@
 
 **An unofficial WhatsApp Web desktop app for Linux.** AWhatsapp wraps the genuine [WhatsApp Web](https://web.whatsapp.com/) service in a dedicated Electron window with Linux desktop integration. It is not affiliated with WhatsApp or Meta.
 
-**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.1.6 (preview)
+**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.0 (preview)
 
 ## Features
 
@@ -18,6 +18,7 @@
 - File selection and downloads through Chromium; external web links open in your default browser.
 - Tray menu follows the preferred system language (Dutch, English, German, French, Spanish, Italian and Portuguese; English fallback).
 - Info dialog with version and developer information.
+- Central native settings window, remembered window geometry and zoom, system-language spelling dictionaries, optional PIN lock and privacy screen, Do Not Disturb, download history, screen sharing and release-check support.
 
 ## Download
 
@@ -34,7 +35,7 @@ Open a terminal in the folder containing the extracted files. Choose **one** pac
 ### Zorin OS, Ubuntu, Debian, Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.1.6_amd64.deb
+sudo apt install ./AWhatsapp_0.2.0_amd64.deb
 ```
 
 For ARM64 use the package ending in `_arm64.deb`. AWhatsapp appears in the application launcher; alternatively run `awhatsapp` without sudo.
@@ -104,7 +105,7 @@ When AWhatsapp is completely terminated it cannot receive desktop alerts. Keep i
 
 Open **Tray → Settings → Permissions**, enable the microphone and/or camera, then confirm. Permissions are restricted to WhatsApp Web and may be revoked later (end active calls first). Reload WhatsApp if needed. Check your microphone and webcam in the Linux sound/device settings, too.
 
-Calling depends on the features available in WhatsApp Web for your account and on Linux hardware support. Voice/video calling is not yet confirmed on all systems; AWhatsapp cannot enable a feature unavailable in WhatsApp Web.
+Calling depends on the features available in WhatsApp Web for your account and on Linux hardware support. Screen sharing requests require a trusted page, user gesture and explicit screen/window selection. Linux portal and WhatsApp Web support vary; system-audio sharing is not supplied. Voice/video calling is not yet confirmed on all systems; AWhatsapp cannot enable a feature unavailable in WhatsApp Web.
 
 ## Updating
 
@@ -119,7 +120,7 @@ For the DEB package you can check the installed version using:
 dpkg-query -W awhatsapp
 ```
 
-Updates normally preserve the linked session and local preferences. Do not uninstall or delete the profile first. Automatic in-app updates are not currently implemented.
+Updates normally preserve the linked session and local preferences. Do not uninstall or delete the profile first. Use **Settings → Updates → Check** to compare with the latest accessible GitHub release. Opt-in automatic checks run on startup. A private repository is not accessible to an unauthenticated update check; in that case use **View builds**. Updates are never installed automatically.
 
 ## Uninstalling and session reset
 
@@ -152,7 +153,7 @@ npm start
 npm run dist
 ```
 
-GitHub Actions builds x64 and ARM64 DEB, RPM and AppImage artifacts. The repository currently distributes preview builds via Actions rather than versioned public releases.
+GitHub Actions builds x64 and ARM64 DEB, RPM and AppImage artifacts. Branch builds are preview artifacts. Pushing a matching version tag (for example `v0.2.0`) builds and publishes the packages to a versioned GitHub release within the existing repository visibility.
 
 ### Security and privacy
 
@@ -165,3 +166,14 @@ Installation, login, reopening, notifications and taskbar badge have been user-t
 ## License and credits
 
 AWhatsapp is developed by **André Scheermeijer** and licensed under the [MIT License](LICENSE). WhatsApp Web and third-party components remain the property of their respective owners.
+
+## Extended desktop settings (0.2.0)
+
+Open **Tray → Settings → Open settings…** or press Ctrl+, in the main window to manage startup, notifications, permissions, zoom, spelling, privacy, PIN, downloads and update checking. Window size/position and zoom are saved locally; Wayland compositors may manage window positions themselves. The tray badge displays 1–9 or 9+; the compatible taskbar counter remains unchanged.
+
+- **Do not disturb:** disables new app fallback notifications and denies new web notification permission requests while enabled. Existing OS notifications and call sounds are not guaranteed to be suppressed; use the desktop’s Do Not Disturb for complete system muting.
+- **Privacy:** conceals the chat view while the window is unfocused; it is not encryption or protection against screenshots or other local programs.
+- **PIN:** optional 4–12 digit PIN, salted scrypt hash, rate-limited retries, manual lock and startup lock. It does not encrypt the WhatsApp profile or end active voice/video streams; end calls before locking. Do not lose the PIN. A local person with access to the profile could bypass this convenience lock.
+- **Downloads:** choose a suggested destination, confirm the normal save dialog, monitor progress, cancel and reveal completed files in their folder. History stays in memory for the current session; clearing it never deletes files.
+- **Spell check:** follows available system-language dictionaries and provides suggestions in editable fields.
+- The new local settings panel uses Dutch or English; the system tray menu remains translated in seven languages.

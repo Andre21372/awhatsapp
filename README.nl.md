@@ -6,7 +6,7 @@
 
 **Een onofficiële WhatsApp Web-desktopapp voor Linux.** AWhatsapp biedt de echte [WhatsApp Web](https://web.whatsapp.com/) in een eigen venster met integratie in het Linux-bureaublad. De app is niet verbonden aan WhatsApp of Meta.
 
-**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.1.6 (testversie)
+**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.0 (testversie)
 
 ## Functionaliteit
 
@@ -18,6 +18,7 @@
 - Bestandskeuze en downloads via Chromium, externe links via de standaardbrowser.
 - Systeemvakmenu in de voorkeurstaal van Linux: Nederlands, Engels, Duits, Frans, Spaans, Italiaans en Portugees. Voor andere talen wordt Engels gebruikt.
 - Info-venster met versie en naam van de maker.
+- Centraal instellingenvenster, venster- en zoomgeheugen, spellingcontrole, niet storen, privacymodus, pincode, downloadbeheer, schermdelen en updatecontrole.
 
 ## Downloaden
 
@@ -34,7 +35,7 @@ Open een terminal in de uitgepakte map. Kies één pakketformaat. Vervang zo nod
 ### Zorin OS, Ubuntu, Debian en Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.1.6_amd64.deb
+sudo apt install ./AWhatsapp_0.2.0_amd64.deb
 ```
 
 Voor ARM64 gebruik je het bestand dat eindigt op `_arm64.deb`. Start de app via het applicatiemenu of met `awhatsapp` (zonder sudo).
@@ -104,7 +105,7 @@ AWhatsapp moet actief blijven voor desktopmeldingen. Gebruik daarom eventueel sl
 
 Ga naar **Instellingen → Toestemmingen** en schakel microfoon en/of camera in. Bevestig de toestemming en laad WhatsApp opnieuw als dat nodig is. Controleer ook de microfoon en camera in de Linux-systeeminstellingen. Beëindig een actief gesprek voordat je rechten intrekt.
 
-De belmogelijkheden hangen af van WhatsApp Web, je account en de hardware. Deze functionaliteit is nog niet op alle systemen bevestigd.
+De belmogelijkheden hangen af van WhatsApp Web, je account en de hardware. Schermdelen vraagt een expliciete keuze van scherm of venster bij iedere aanvraag. Het hangt af van WhatsApp Web en de Linux-portal; systeemgeluid wordt niet gedeeld. Deze functionaliteit is nog niet op alle systemen bevestigd.
 
 ## Een bestaande installatie bijwerken
 
@@ -119,7 +120,7 @@ Op Zorin OS kun je de geïnstalleerde versie ook controleren met:
 dpkg-query -W awhatsapp
 ```
 
-De aanmeldsessie en instellingen blijven normaal bewaard. Verwijder hiervoor niet eerst de app of het profiel. Automatisch bijwerken vanuit de app is nog niet beschikbaar.
+De aanmeldsessie en instellingen blijven normaal bewaard. Verwijder hiervoor niet eerst de app of het profiel. Via **Instellingen → Updates → Controleer** vergelijk je de geïnstalleerde versie met de nieuwste toegankelijke GitHub-release. Optioneel kun je bij starten automatisch controleren. Als de repository privé is kan de controle zonder aanmelding geen release ophalen; kies dan **Bekijk builds**. Er wordt nooit automatisch geïnstalleerd.
 
 ## Verwijderen en aanmeldsessie wissen
 
@@ -157,3 +158,14 @@ Zie de [Engelstalige README](README.md#development) voor bouwinstructies voor on
 ## Maker en licentie
 
 Ontwikkeld door **André Scheermeijer** onder de [MIT-licentie](LICENSE). AWhatsapp is een onafhankelijk project; WhatsApp Web en onderdelen van derden blijven eigendom van hun respectieve rechthebbenden.
+
+## Uitgebreide desktopinstellingen (0.2.0)
+
+Open **Systeemvak → Instellingen → Instellingen openen…** of druk Ctrl+, in het hoofdvenster. Hier staan alle opstart-, meldings-, toestemmings-, zoom-, spelling-, privacy-, download- en update-instellingen. Venstergrootte, positie (voor zover het bureaublad dit ondersteunt) en zoom worden onthouden. Het systeemvak toont 1–9 of 9+ ongelezen gesprekken; de taakbalkteller blijft beschikbaar.
+
+- **Niet storen:** onderdrukt eigen aanvullende meldingen en weigert nieuwe webmeldingsrechten. Bestaande systeemmeldingen en belgeluiden zijn niet gegarandeerd gedempt; gebruik daarvoor ook Niet storen in Linux.
+- **Privacymodus:** verbergt het chatvenster wanneer het niet actief is; geen versleuteling en geen bescherming tegen screenshots of andere lokale programma’s.
+- **Pincode:** optioneel 4–12 cijfers, opgeslagen als gezouten scrypt-hash en vertraagde pogingen na meerdere fouten. Handmatig en bij starten vergrendeld. Dit versleutelt het profiel niet en stopt actieve gesprekken niet; beëindig gesprekken vóór vergrendeling. Bewaar de PIN goed.
+- **Downloads:** kies een voorkeursmap voor het normale bewaarvenster, volg voortgang, annuleer en toon voltooide bestanden in de bestandsbeheerder. De geschiedenis blijft alleen tijdens deze sessie in het geheugen; wissen verwijdert geen bestanden.
+- **Spelling:** beschikbare woordenboeken voor de systeemtaal, met suggesties in tekstvelden.
+- Het centrale instellingenvenster is beschikbaar in Nederlands en Engels; het systeemvakmenu blijft in zeven talen beschikbaar.
