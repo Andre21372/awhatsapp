@@ -21,4 +21,24 @@ function unreadTransition(previous, title, { focused = false, warmingUp = false,
   };
 }
 
-module.exports = { unreadFromTitle, unreadTransition };
+// Only the registered top-level WhatsApp Web window may request activation.
+function notificationActivationAllowed(event, contents, trusted) {
+  try {
+    return !!contents && !contents.isDestroyed() &&
+      event.sender === contents && !!event.senderFrame &&
+      event.senderFrame === contents.mainFrame &&
+      trusted(event.senderFrame.url) && trusted(contents.getURL());
+  } catch { return false; }
+}
+
+function restoreWindow(win, maximized = false) {
+  if (!win || win.isDestroyed()) return false;
+  if (win.isMinimized()) win.restore();
+  if (maximized && !win.isVisible() && !win.isMaximized()) win.maximize();
+  win.show();
+  try { win.moveTop(); } catch { /* compositor may not support stacking */ }
+  win.focus();
+  return true;
+}
+
+module.exports = { unreadFromTitle, unreadTransition, notificationActivationAllowed, restoreWindow };

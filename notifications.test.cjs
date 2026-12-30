@@ -28,3 +28,55 @@ test('fallback only alerts when the unread count increases while unfocused', () 
 test('unknown title cannot reset badge or trigger alert', () => {
   assert.deepEqual(unreadTransition(7, 'Loading...', { fallback: true }), { count: 7, changed: false, notify: false });
 });
+
+const { notificationActivationAllowed, restoreWindow } = require('./notifications.cjs');
+const { isTrusted } = require('./policy.cjs');
+test('notification activation rejects unrelated windows, subframes and origins', () => {
+  const frame = { url: 'https://web.whatsapp.com/' };
+  const contents = { isDestroyed: () => false, mainFrame: frame, getURL: () => frame.url };
+  assert.equal(notificationActivationAllowed({ sender: contents, senderFrame: frame }, contents, isTrusted), true);
+  assert.equal(notificationActivationAllowed({ sender: {}, senderFrame: frame }, contents, isTrusted), false);
+  assert.equal(notificationActivationAllowed({ sender: contents, senderFrame: { ...frame } }, contents, isTrusted), false);
+  frame.url = 'https://example.com/';
+  assert.equal(notificationActivationAllowed({ sender: contents, senderFrame: frame }, contents, isTrusted), false);
+  assert.equal(notificationActivationAllowed({ sender: contents, senderFrame: null }, contents, isTrusted), false);
+});
+test('notification activation restores minimized and hidden windows without forcing always-on-top', () => {
+  const calls = [];
+  const window = { isDestroyed: () => false, isMinimized: () => true,
+    isVisible: () => false, isMaximized: () => false };
+  for (const name of ['restore', 'maximize', 'show', 'moveTop', 'focus']) window[name] = () => calls.push(name);
+  assert.equal(restoreWindow(window, true), true);
+  assert.deepEqual(calls, ['restore', 'maximize', 'show', 'moveTop', 'focus']);
+  assert.equal(restoreWindow({ isDestroyed: () => true }), false);
+});
+test('sandbox preload preserves web notification instance and only routes real clicks', () => {
+  const vm = require('node:vm');
+  const fs = require('node:fs');
+  let sends = 0;
+  let listener;
+  class Native {
+    constructor(title) { this.title = title; }
+    static requestPermission() { return 'granted'; }
+  }
+  const window = { Notification: Native };
+  const sandbox = { window, process: { isMainFrame: true }, location: { origin: 'https://web.whatsapp.com' },
+    crypto: { getRandomValues: a => (a.fill(7), a) },
+    EventTarget: { prototype: { addEventListener(type, cb) { assert.equal(type, 'click'); listener = cb; } } },
+    require: () => ({
+      contextBridge: { exposeInMainWorld: (name, fn) => { window[name] = fn; },
+        executeInMainWorld: ({func,args}) => func(...args) },
+      ipcRenderer: { send: channel => { assert.equal(channel, 'awhatsapp:notification-activate'); sends++; } }
+    })
+  };
+  vm.runInNewContext(fs.readFileSync(require.resolve('./notification-preload.cjs'), 'utf8'), sandbox);
+  const notice = new window.Notification('Private text');
+  assert.equal(notice instanceof Native, true);
+  assert.equal(notice.title, 'Private text');
+  assert.equal(window.Notification.requestPermission(), 'granted');
+  window.awhatsappNotificationActivation('forged');
+  listener({ isTrusted: false });
+  assert.equal(sends, 0);
+  listener({ isTrusted: true });
+  assert.equal(sends, 1);
+});

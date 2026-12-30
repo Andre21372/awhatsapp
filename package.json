@@ -1,7 +1,7 @@
 {
   "name": "awhatsapp",
   "productName": "AWhatsapp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "AWhatsapp \u2013 Unofficial WhatsApp Web desktop app for Linux",
   "author": "Andr\u00e9 Scheermeijer",
   "private": true,
@@ -39,7 +39,8 @@
       "panel.html",
       "panel.css",
       "panel-renderer.js",
-      "panel-preload.cjs"
+      "panel-preload.cjs",
+      "notification-preload.cjs"
     ],
     "linux": {
       "executableName": "awhatsapp",
@@ -66,7 +67,12 @@
     },
     "rpm": {
       "artifactName": "${productName}-${version}-${arch}.${ext}"
-    }
+    },
+    "extraResources": [
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md",
+      "TRADEMARKS.md"
+    ]
   },
   "homepage": "https://github.com/Andre21372/awhatsapp",
   "desktopName": "awhatsapp.desktop"

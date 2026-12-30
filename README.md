@@ -6,7 +6,7 @@
 
 **An unofficial WhatsApp Web desktop app for Linux.** AWhatsapp wraps the genuine [WhatsApp Web](https://web.whatsapp.com/) service in a dedicated Electron window with Linux desktop integration. It is not affiliated with WhatsApp or Meta.
 
-**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.0 (preview)
+**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.1 (preview)
 
 ## Features
 
@@ -35,7 +35,7 @@ Open a terminal in the folder containing the extracted files. Choose **one** pac
 ### Zorin OS, Ubuntu, Debian, Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.2.0_amd64.deb
+sudo apt install ./AWhatsapp_0.2.1_amd64.deb
 ```
 
 For ARM64 use the package ending in `_arm64.deb`. AWhatsapp appears in the application launcher; alternatively run `awhatsapp` without sudo.
@@ -153,11 +153,11 @@ npm start
 npm run dist
 ```
 
-GitHub Actions builds x64 and ARM64 DEB, RPM and AppImage artifacts. Branch builds are preview artifacts. Pushing a matching version tag (for example `v0.2.0`) builds and publishes the packages to a versioned GitHub release within the existing repository visibility.
+GitHub Actions builds x64 and ARM64 DEB, RPM and AppImage artifacts. Branch builds are preview artifacts. Pushing a matching version tag (for example `v0.2.1`) builds and publishes the packages to a versioned GitHub release within the existing repository visibility.
 
 ### Security and privacy
 
-The wrapper uses isolated, sandboxed web content without a Node bridge. HTTPS certificate validation stays enabled; microphone and camera permissions are restricted to WhatsApp Web. The badge reads only the document title, not chat content. The wrapper does not add telemetry, proxies or third-party messaging APIs. WhatsApp's own processing and terms still apply.
+The wrapper uses isolated, sandboxed web content without Node integration. A narrowly scoped notification activation bridge only requests window focus; it handles no message data. HTTPS certificate validation stays enabled; microphone and camera permissions are restricted to WhatsApp Web. The badge reads only the document title, not chat content. The wrapper does not add telemetry, proxies or third-party messaging APIs. WhatsApp's own processing and terms still apply.
 
 ### Validation status
 
@@ -165,9 +165,9 @@ Installation, login, reopening, notifications and taskbar badge have been user-t
 
 ## License and credits
 
-AWhatsapp is developed by **André Scheermeijer** and licensed under the [MIT License](LICENSE). WhatsApp Web and third-party components remain the property of their respective owners.
+AWhatsapp is developed by **André Scheermeijer** and licensed under the [MIT License](LICENSE). Copyright © 2026 André Scheermeijer. WhatsApp Web and third-party components remain the property of their respective owners. See [Third-party notices](THIRD_PARTY_NOTICES.md), [Branding guidelines](TRADEMARKS.md), [Contributing](CONTRIBUTING.md) and [Security policy](SECURITY.md).
 
-## Extended desktop settings (0.2.0)
+## Extended desktop settings (0.2.1)
 
 Open **Tray → Settings → Open settings…** or press Ctrl+, in the main window to manage startup, notifications, permissions, zoom, spelling, privacy, PIN, downloads and update checking. Window size/position and zoom are saved locally; Wayland compositors may manage window positions themselves. The tray badge displays 1–9 or 9+; the compatible taskbar counter remains unchanged.
 
@@ -177,3 +177,7 @@ Open **Tray → Settings → Open settings…** or press Ctrl+, in the main wind
 - **Downloads:** choose a suggested destination, confirm the normal save dialog, monitor progress, cancel and reveal completed files in their folder. History stays in memory for the current session; clearing it never deletes files.
 - **Spell check:** follows available system-language dictionaries and provides suggestions in editable fields.
 - The new local settings panel uses Dutch or English; the system tray menu remains translated in seven languages.
+
+### Notification activation
+
+Clicking a regular page-created WhatsApp Web notification, native test notification or fallback alert requests that AWhatsapp restore its window and come to the foreground. An enabled PIN lock still requires unlocking. The original notification and its web click handlers remain intact. Service-worker notifications are not intercepted, and Linux desktop/Wayland focus policies may limit raising a window.

@@ -6,7 +6,7 @@
 
 **Een onofficiële WhatsApp Web-desktopapp voor Linux.** AWhatsapp biedt de echte [WhatsApp Web](https://web.whatsapp.com/) in een eigen venster met integratie in het Linux-bureaublad. De app is niet verbonden aan WhatsApp of Meta.
 
-**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.0 (testversie)
+**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.1 (testversie)
 
 ## Functionaliteit
 
@@ -35,7 +35,7 @@ Open een terminal in de uitgepakte map. Kies één pakketformaat. Vervang zo nod
 ### Zorin OS, Ubuntu, Debian en Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.2.0_amd64.deb
+sudo apt install ./AWhatsapp_0.2.1_amd64.deb
 ```
 
 Voor ARM64 gebruik je het bestand dat eindigt op `_arm64.deb`. Start de app via het applicatiemenu of met `awhatsapp` (zonder sudo).
@@ -147,7 +147,7 @@ Wil je ook lokale WhatsApp-sessiedata wissen, kies dan vóór het verwijderen **
 
 ## Privacy en beveiliging
 
-AWhatsapp gebruikt een geïsoleerd Chromium-venster met sandbox en zonder Node-brug. Microfoon- en cameratoegang worden beperkt tot WhatsApp Web. De taakbalkteller leest alleen de documenttitel, niet de inhoud van gesprekken. De wrapper voegt geen eigen telemetrie, proxy of externe berichten-API toe. WhatsApp zelf blijft onder zijn eigen voorwaarden vallen.
+AWhatsapp gebruikt een geïsoleerd Chromium-venster met sandbox en zonder Node-integratie. Een beperkte meldingsbrug vraagt alleen om vensteractivatie en verwerkt geen berichtgegevens. Microfoon- en cameratoegang worden beperkt tot WhatsApp Web. De taakbalkteller leest alleen de documenttitel, niet de inhoud van gesprekken. De wrapper voegt geen eigen telemetrie, proxy of externe berichten-API toe. WhatsApp zelf blijft onder zijn eigen voorwaarden vallen.
 
 ## Teststatus en ontwikkeling
 
@@ -157,9 +157,9 @@ Zie de [Engelstalige README](README.md#development) voor bouwinstructies voor on
 
 ## Maker en licentie
 
-Ontwikkeld door **André Scheermeijer** onder de [MIT-licentie](LICENSE). AWhatsapp is een onafhankelijk project; WhatsApp Web en onderdelen van derden blijven eigendom van hun respectieve rechthebbenden.
+Ontwikkeld door **André Scheermeijer** onder de [MIT-licentie](LICENSE). Copyright © 2026 André Scheermeijer. AWhatsapp is een onafhankelijk project; WhatsApp Web en onderdelen van derden blijven eigendom van hun respectieve rechthebbenden. Zie [Licenties van derden](THIRD_PARTY_NOTICES.md), [Merkgebruik](TRADEMARKS.md), [Bijdragen](CONTRIBUTING.md) en [Beveiligingsbeleid](SECURITY.md).
 
-## Uitgebreide desktopinstellingen (0.2.0)
+## Uitgebreide desktopinstellingen (0.2.1)
 
 Open **Systeemvak → Instellingen → Instellingen openen…** of druk Ctrl+, in het hoofdvenster. Hier staan alle opstart-, meldings-, toestemmings-, zoom-, spelling-, privacy-, download- en update-instellingen. Venstergrootte, positie (voor zover het bureaublad dit ondersteunt) en zoom worden onthouden. Het systeemvak toont 1–9 of 9+ ongelezen gesprekken; de taakbalkteller blijft beschikbaar.
 
@@ -169,3 +169,7 @@ Open **Systeemvak → Instellingen → Instellingen openen…** of druk Ctrl+, i
 - **Downloads:** kies een voorkeursmap voor het normale bewaarvenster, volg voortgang, annuleer en toon voltooide bestanden in de bestandsbeheerder. De geschiedenis blijft alleen tijdens deze sessie in het geheugen; wissen verwijdert geen bestanden.
 - **Spelling:** beschikbare woordenboeken voor de systeemtaal, met suggesties in tekstvelden.
 - Het centrale instellingenvenster is beschikbaar in Nederlands en Engels; het systeemvakmenu blijft in zeven talen beschikbaar.
+
+### Openen via meldingen
+
+Een klik op een gewone WhatsApp Web-melding vanuit de pagina, testmelding of extra melding vraagt AWhatsapp het venster te herstellen en naar de voorgrond te brengen. Bij een actieve pincode blijft ontgrendeling vereist. De normale melding en eigen klikafhandeling van WhatsApp blijven intact. Service-worker-meldingen worden niet onderschept; Linux/Wayland kan het naar voren brengen beperken.

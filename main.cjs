@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, dialog, session, shell, Notification, Tray, nativeImage, nativeTheme, screen } = require('electron');
+const { app, BrowserWindow, Menu, dialog, session, shell, Notification, Tray, nativeImage, nativeTheme, screen, ipcMain } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { autostartPath, status, setAutostart, shouldHideOnClose } = require('./startup.cjs');
@@ -8,7 +8,7 @@ const { languageFor, translator } = require('./locale.cjs');
 const { preferences, visibleBounds, zoomValue, spellLanguages, makePin, verifyPin, validPin, pinGate, badgeBitmap } = require('./desktop.cjs');
 const { createRuntime } = require('./desktop-runtime.cjs');
 const { iconName, watchTrayTheme } = require('./tray-theme.cjs');
-const { unreadTransition } = require('./notifications.cjs');
+const { unreadTransition, notificationActivationAllowed, restoreWindow } = require('./notifications.cjs');
 const { HOME, isTrusted, isExternal, isPermissionAllowed, mediaCheckAllowed, canOpenChild, browserUserAgent } = require('./policy.cjs');
 
 app.setName('AWhatsapp');
@@ -229,10 +229,7 @@ function installNavigationGuards(wc, allowBlank = false) {
 function showMain() {
   if (runtime?.isLocked()) { runtime.showUnlock(); return; }
   if (!win || win.isDestroyed()) return;
-  if (win.isMinimized()) win.restore();
-  if(behavior.maximized&&!win.isVisible()&&!win.isMaximized())win.maximize();
-  win.show();
-  win.focus();
+  restoreWindow(win, behavior.maximized);
 }
 
 function trayImage(name, count = 0) {
@@ -560,7 +557,7 @@ async function start() {
     ...visibleBounds(behavior.bounds,screen.getAllDisplays().map(d=>d.workArea)),
     icon, show: false, autoHideMenuBar: true, backgroundColor: '#111b21',
     webPreferences: {
-      session: ses, contextIsolation: true, nodeIntegration: false,
+      session: ses, preload: path.join(__dirname, 'notification-preload.cjs'), contextIsolation: true, nodeIntegration: false,
       sandbox: true, webSecurity: true, allowRunningInsecureContent: false,
       spellcheck: true, webviewTag: false
     }
@@ -585,6 +582,16 @@ async function start() {
     }
   });
   const wc = win.webContents;
+  let lastActivation = -Infinity;
+  const activateFromWebNotice = event => {
+    if (!notificationActivationAllowed(event, wc, isTrusted)) return;
+    const now = Date.now();
+    if (now - lastActivation < 300) return;
+    lastActivation = now;
+    showMain();
+  };
+  ipcMain.on('awhatsapp:notification-activate', activateFromWebNotice);
+  win.once('closed', () => ipcMain.removeListener('awhatsapp:notification-activate', activateFromWebNotice));
   installNavigationGuards(wc);
   win.on('page-title-updated', (event, title) => {
     event.preventDefault();
@@ -617,7 +624,7 @@ async function start() {
       else app.quit();
     } finally { loadingError = false; }
   });
-  // The remote page has no preload or Node bridge; IPC is restricted to the separate local panel.
+  // The remote page has only a sandboxed, activation-only notification bridge; settings IPC remains restricted to the local panel.
   makeMenu();
   win.setMenuBarVisibility(false);
   await win.loadURL(HOME).catch(() => {});
