@@ -1,8 +1,8 @@
 {
   "name": "awhatsapp",
   "productName": "AWhatsapp",
-  "version": "0.1.0",
-  "description": "Unofficial WhatsApp Web desktop app for Linux",
+  "version": "0.1.1",
+  "description": "AWhatsapp \u2013 Unofficial WhatsApp Web desktop app for Linux",
   "author": "Andr\u00e9",
   "private": true,
   "license": "MIT",
@@ -34,7 +34,7 @@
       "icon": "icon.png",
       "category": "Network",
       "maintainer": "Andr\u00e9",
-      "synopsis": "Unofficial WhatsApp Web desktop app",
+      "synopsis": "AWhatsapp \u2013 Unofficial WhatsApp Web desktop app",
       "target": [
         "AppImage",
         "deb",
@@ -47,6 +47,12 @@
           "StartupWMClass": "awhatsapp"
         }
       }
+    },
+    "deb": {
+      "artifactName": "${productName}_${version}_${arch}.${ext}"
+    },
+    "rpm": {
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
     }
   },
   "homepage": "https://github.com/Andre21372/awhatsapp"

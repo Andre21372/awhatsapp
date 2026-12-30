@@ -10,8 +10,8 @@ GitHub Actions builds x86_64 and ARM64 packages. Download the matching artifact 
 
 | Distribution | Package | Installation |
 | --- | --- | --- |
-| Zorin OS, Ubuntu, Debian, Linux Mint | .deb | `sudo apt install ./awhatsapp_*.deb` |
-| Fedora, openSUSE | .rpm | `sudo dnf install ./awhatsapp-*.rpm` (Fedora) or `sudo zypper install ./awhatsapp-*.rpm` (openSUSE) |
+| Zorin OS, Ubuntu, Debian, Linux Mint | .deb | `sudo apt install ./AWhatsapp_*.deb` |
+| Fedora, openSUSE | .rpm | `sudo dnf install ./AWhatsapp-*.rpm` (Fedora) or `sudo zypper install ./AWhatsapp-*.rpm` (openSUSE) |
 | Arch, Manjaro, other Linux | AppImage | `chmod +x AWhatsapp*.AppImage`, then run the file |
 
 AppImage may require system FUSE support. DEB and RPM installations add AWhatsapp to the application menu. AppImage desktop integration depends on your distribution. Do not disable your Chromium sandbox to run this app.
@@ -39,7 +39,7 @@ npm run dist
 
 On Debian/Ubuntu install rpm and fakeroot to build all formats. GitHub Actions builds the AppImage, DEB and RPM formats; it does not automatically publish a public release. The first successful npm installation should be used to commit a package-lock.json and switch CI to npm ci.
 
-## Status (0.1.0)
+## Status (0.1.1)
 
 Initial prototype. Policy unit tests cover origin validation, permissions, external URLs and user agent handling. Actual WhatsApp login, persistence, notifications, attachments, audio/video calling and distro packaging must be verified on a real desktop before treating this as a stable release. Calling and other capabilities depend on what WhatsApp Web supports. No official WhatsApp affiliation or endorsement.
 
