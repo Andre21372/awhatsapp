@@ -27,6 +27,19 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run dist -- --${{ matrix.arch }}
+      - name: Verify packaged licenses
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          dirs=(dist/linux*-unpacked)
+          test "${#dirs[@]}" -ge 1
+          for dir in "${dirs[@]}"; do
+            test -s "$dir/LICENSE.electron.txt" || test -s "$dir/LICENSE"
+            test -s "$dir/LICENSES.chromium.html"
+            for notice in LICENSE THIRD_PARTY_NOTICES.md TRADEMARKS.md; do
+              cmp "$notice" "$dir/resources/$notice"
+            done
+          done
       - name: Checksums
         run: |
           cd dist
