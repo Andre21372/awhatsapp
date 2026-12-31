@@ -8,6 +8,10 @@
 
 **Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.9
 
+## Eigen softwarebronnen (in voorbereiding)
+
+Ondertekende APT- en RPM-softwarebronnen worden voorbereid voor updates via Linux-pakketbeheerders. De huidige distributieroute blijft [GitHub Releases](https://github.com/Andre21372/awhatsapp/releases/latest). Zie [installatie en status van de softwarebronnen](packaging/REPOSITORIES.md).
+
 ## Functionaliteit
 
 - WhatsApp gebruiken in een zelfstandig venster met een eigen, blijvende aanmeldsessie.
