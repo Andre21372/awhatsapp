@@ -6,7 +6,7 @@
 
 **An unofficial WhatsApp Web desktop app for Linux.** AWhatsapp wraps the genuine [WhatsApp Web](https://web.whatsapp.com/) service in a dedicated Electron window with Linux desktop integration. It is not affiliated with WhatsApp or Meta.
 
-**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.9 (preview)
+**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.9
 
 ## Features
 
@@ -22,15 +22,16 @@
 
 ## Download
 
-1. Open [GitHub Actions – Linux packages](https://github.com/Andre21372/awhatsapp/actions/workflows/build.yml).
-2. Select the most recent **successful** build for the version you want. Sign in if access to the repository is restricted.
-3. Check your architecture with `uname -m`: choose **AWhatsapp-linux-x64** for `x86_64`, or **AWhatsapp-linux-arm64** for `aarch64`.
-4. Download the corresponding artifact under **Artifacts** and extract the ZIP into a new folder. It contains DEB, RPM and AppImage packages, plus a checksum file.
-5. Optional: verify the extracted packages from that folder with `sha256sum -c SHA256SUMS-x64.txt` (or `SHA256SUMS-arm64.txt` for ARM64). All entries should report OK.
+1. Open [GitHub Releases](https://github.com/Andre21372/awhatsapp/releases/latest) and choose a package from Assets.
+2. Check your architecture with `uname -m` (or `dpkg --print-architecture` on Debian-based systems): `x86_64` / `amd64` or `aarch64` / `arm64`. Do not install an ARM64 package on an AMD64 system.
+3. Choose DEB for Debian-based distributions, RPM for compatible RPM-based distributions, or AppImage where supported. Download the matching architecture's SHA256SUMS file as well.
+4. In the download folder run `sha256sum --ignore-missing -c SHA256SUMS-x64.txt` (or `SHA256SUMS-arm64.txt`). The downloaded package(s) must report OK before installation.
+
+Development previews remain available from successful [GitHub Actions builds](https://github.com/Andre21372/awhatsapp/actions/workflows/build.yml) as ZIP artifacts, not official releases. Checksums verify the downloaded bytes but are not independent digital signatures.
 
 ## Installation
 
-Open a terminal in the folder containing the extracted files. Choose **one** package format. Replace the example version with the actual downloaded version.
+Open a terminal in the folder containing the downloaded package. Choose **one** package format. Replace the example version with the actual downloaded version.
 
 ### Zorin OS, Ubuntu, Debian, Linux Mint (.deb)
 
@@ -52,7 +53,7 @@ sudo dnf install ./AWhatsapp-*.rpm
 sudo zypper install ./AWhatsapp-*.rpm
 ```
 
-The RPM commands assume only one matching RPM in the extracted folder.
+The RPM commands assume only one matching RPM in the download folder.
 
 ### Arch Linux, Manjaro and other distributions (AppImage)
 
@@ -153,7 +154,7 @@ npm start
 npm run dist
 ```
 
-GitHub Actions builds x64 and ARM64 DEB, RPM and AppImage artifacts. Branch builds are preview artifacts. Pushing a matching version tag (for example `v0.2.5`) builds and publishes the packages to a versioned GitHub release within the existing repository visibility.
+GitHub Actions builds x64 and ARM64 DEB, RPM and AppImage artifacts. Branch builds are preview artifacts. Pushing a matching version tag (for example `v0.2.9`) builds and publishes the packages to a versioned GitHub release within the existing repository visibility.
 
 ### Security and privacy
 
@@ -161,7 +162,7 @@ The wrapper uses isolated, sandboxed web content without Node integration. A nar
 
 ### Validation status
 
-Installation, login, reopening, notifications and taskbar badge have been user-tested on Zorin OS. System tray, startup settings, theme changes and menu localization require desktop acceptance testing; voice/video calls, attachments and other distributions require further validation. Automated tests cover policy, notifications, autostart and tray-theme/language selection.
+AWhatsapp 0.2.9 passed 73 automated regression tests and both AMD64 and ARM64 package builds. The developer installed and accepted the preview on Zorin OS, including the revised system tray menu. Other distributions, ARM64 installation, GNOME/KDE/Cinnamon/XFCE combinations, real calls, attachments, sleep recovery and exact taskbar timing require broader hands-on validation. This is an early 0.x release and does not claim complete Linux compatibility.
 
 ## License and credits
 

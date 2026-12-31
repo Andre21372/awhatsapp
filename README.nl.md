@@ -6,7 +6,7 @@
 
 **Een onofficiële WhatsApp Web-desktopapp voor Linux.** AWhatsapp biedt de echte [WhatsApp Web](https://web.whatsapp.com/) in een eigen venster met integratie in het Linux-bureaublad. De app is niet verbonden aan WhatsApp of Meta.
 
-**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.9 (testversie)
+**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.9
 
 ## Functionaliteit
 
@@ -22,15 +22,16 @@
 
 ## Downloaden
 
-1. Open [GitHub Actions – Linux packages](https://github.com/Andre21372/awhatsapp/actions/workflows/build.yml).
-2. Kies de nieuwste **geslaagde** build van de gewenste versie. Log in bij GitHub als toegang vereist is.
-3. Controleer je processorarchitectuur met `uname -m`. Kies bij `x86_64` het pakket **AWhatsapp-linux-x64** en bij `aarch64` het pakket **AWhatsapp-linux-arm64**.
-4. Download onder **Artifacts** het ZIP-bestand en pak het uit in een nieuwe map.
-5. Controleer desgewenst de checksums vanuit de uitgepakte map: `sha256sum -c SHA256SUMS-x64.txt` (of `SHA256SUMS-arm64.txt` voor ARM64).
+1. Open [GitHub Releases](https://github.com/Andre21372/awhatsapp/releases/latest) en kies onder Assets een installatiepakket.
+2. Controleer je processorarchitectuur met `uname -m` (of `dpkg --print-architecture` op Debian-systemen): `x86_64` / `amd64` of `aarch64` / `arm64`. Installeer geen ARM64-pakket op een AMD64-systeem.
+3. Kies DEB voor Debian-gebaseerde distributies, RPM voor geschikte RPM-distributies of AppImage waar ondersteund. Download ook het SHA256SUMS-bestand voor de juiste architectuur.
+4. Voer in de downloadmap `sha256sum --ignore-missing -c SHA256SUMS-x64.txt` uit (of `SHA256SUMS-arm64.txt`). Het gedownloade pakket moet OK melden voordat je installeert.
+
+Ontwikkelversies blijven beschikbaar als ZIP-artifacts van geslaagde [GitHub Actions-builds](https://github.com/Andre21372/awhatsapp/actions/workflows/build.yml); het zijn geen officiële releases. Checksums controleren de gedownloade bytes maar zijn geen onafhankelijke digitale handtekeningen.
 
 ## Installeren
 
-Open een terminal in de uitgepakte map. Kies één pakketformaat. Vervang zo nodig het versienummer door dat van jouw gedownloade pakket.
+Open een terminal in de map met het gedownloade pakket. Kies één pakketformaat. Vervang zo nodig het versienummer door dat van jouw gedownloade pakket.
 
 ### Zorin OS, Ubuntu, Debian en Linux Mint (.deb)
 
@@ -52,7 +53,7 @@ sudo dnf install ./AWhatsapp-*.rpm
 sudo zypper install ./AWhatsapp-*.rpm
 ```
 
-Zorg dat bij deze RPM-opdrachten slechts één bijpassend RPM-bestand in de map staat.
+Zorg dat bij deze RPM-opdrachten slechts één bijpassend RPM-bestand in de downloadmap staat.
 
 ### Arch Linux, Manjaro en overige distributies (AppImage)
 
@@ -151,7 +152,7 @@ AWhatsapp gebruikt een geïsoleerd Chromium-venster met sandbox en zonder Node-i
 
 ## Teststatus en ontwikkeling
 
-Installatie, aanmelden, opnieuw openen, desktopmeldingen en taakbalkteller zijn door de gebruiker getest op Zorin OS. Systeemvak, opstartopties, themawisseling en vertalingen moeten nog in de praktijk worden bevestigd. Andere Linux-distributies, bijlagen en bellen/video worden nog nader getest. De automatische tests controleren onder meer beveiligingsregels, meldingen, opstartinstellingen, thema- en taalkeuze.
+AWhatsapp 0.2.9 heeft 73 geautomatiseerde regressietests en beide AMD64- en ARM64-builds doorstaan. De maker heeft de testversie op Zorin OS geïnstalleerd en goedgekeurd, inclusief het aangepaste systeemvakmenu. Andere distributies, ARM64-installatie, GNOME/KDE/Cinnamon/XFCE-combinaties, echte gesprekken, bijlagen, slaapstandherstel en precieze taakbalktiming vereisen bredere praktijktests. Dit is een vroege 0.x-release en geen garantie op volledige Linux-compatibiliteit.
 
 Zie de [Engelstalige README](README.md#development) voor bouwinstructies voor ontwikkelaars.
 

@@ -1,8 +1,10 @@
 # Changelog
 
-Versions 0.2.2 through 0.2.9 are previews. Do not tag or publish a stable release until the tray menu and known taskbar limitation have been accepted on the target desktop.
+Versions 0.2.2 through 0.2.8 were development previews. 0.2.9 is the first planned public release, following acceptance of the 0.2.9 preview on Zorin OS. Other desktop environments remain unverified.
 
-## 0.2.9 — Tray appearance preview
+## 0.2.9 — Public release
+- Includes the cumulative preview changes below. Zorin OS acceptance recorded; 73 automated tests and AMD64/ARM64 builds passed.
+- Known limitation: taskbar appearance may lag after restoring a tray-hidden window on Zorin OS; exact shared Electron/desktop cause is unconfirmed.
 - Approved four-command layout: Show/Hide, Settings, About, Quit (last); native monochrome action glyphs in both system themes.
 - Rebuild menu on actual theme changes, cache native glyphs, keep text-only fallback. No new runtime dependencies or duplicate settings. Native desktop controls styling and placement.
 

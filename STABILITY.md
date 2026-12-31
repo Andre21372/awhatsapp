@@ -9,8 +9,8 @@
 - Only a generic page-load status is sent to the trusted local settings panel, with no URLs, messages, credentials or contact information. It is not proof of connectivity to WhatsApp messaging servers.
 - Wayland activation is compositor-controlled. The wrapper does not force X11/native Wayland, always-on-top, focus-stealing workarounds or disable sandboxing. The desktop session check is a best-effort heuristic with explicit Ozone platform override support.
 
-## Live acceptance matrix (not yet executed)
-Test the same preview build on GNOME (including Zorin OS), KDE Plasma, Cinnamon and XFCE, on X11 and Wayland where available. Record exact session/desktop, distribution, package and version; do not mark unsupported session combinations as passed.
+## Live acceptance matrix (broader coverage pending)
+Test the same released build on GNOME (including Zorin OS), KDE Plasma, Cinnamon and XFCE, on X11 and Wayland where available. Record exact session/desktop, distribution, package and version; do not mark unsupported session combinations as passed.
 
 | Test | Expected result |
 |---|---|
@@ -29,8 +29,10 @@ Test the same preview build on GNOME (including Zorin OS), KDE Plasma, Cinnamon 
 | PIN lock, unlock, app quit, clear session | Lock defers recovery; quit/reset cancels timers and listeners; reset still requires confirmation. |
 | Open settings while recovery runs, minimize/restore settings | Status updates without polling, no private data is exposed, no update while hidden. |
 
-The tests use simulated network and compositor states; no linked WhatsApp session or real Linux GUI is available in the automated development environment. The wrapper does not inspect private WhatsApp APIs, and its audible/child-window/capture checks cannot prove the absence of every possible silent in-page call. Actual desktop and call behavior must be confirmed before a stable release.
+The tests use simulated network and compositor states; no linked WhatsApp session or real Linux GUI is available in the automated development environment. The wrapper does not inspect private WhatsApp APIs, and its audible/child-window/capture checks cannot prove the absence of every possible silent in-page call. Actual desktop and call behavior must be confirmed before claiming full compatibility. The developer accepted the 0.2.9 preview on Zorin OS; this does not assert that every matrix row has passed.
 
 Zorin OS feedback: 0.2.5 tray and other initial checks appeared good, but the taskbar icon appeared after the window. 0.2.6 left the icon visible on close to tray. Retest both disappearance and reappearance using 0.2.7; do not treat either prior preview as accepted for taskbar behavior.
 
 0.2.7 live test: the icon was immediately visible on the first restore but delayed later; X11 reported a normal taskbar-eligible window. AMusic showed the same delay. The exact desktop/Electron cause is not established; no further taskbar workarounds in 0.2.8.
+
+0.2.9 acceptance: André installed the AMD64 preview and reported everything appeared good. 73 automated tests and both package builds succeeded. The release was explicitly authorized after acceptance; other environments remain unverified.
