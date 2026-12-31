@@ -1,0 +1,93 @@
+name: APT and RPM repositories
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/package-repositories.yml'
+      - 'scripts/*package-repositories.sh'
+      - 'scripts/fetch-stable-packages.sh'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Linux packages']
+    types: [completed]
+  schedule:
+    - cron: '21 4 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: package-repositories-${{ github.event_name == 'pull_request' && github.ref || 'stable' }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y apt-utils dpkg-dev rpm createrepo-c gnupg
+      - name: Fetch official stable release packages
+        id: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(bash scripts/fetch-stable-packages.sh "$RUNNER_TEMP/package-assets")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build and verify signed repositories
+        env:
+          VERSION: ${{ steps.assets.outputs.version }}
+          SIGNING_KEY: ${{ github.event_name != 'pull_request' && secrets.REPO_SIGNING_KEY || '' }}
+          EXPECTED_SIGNER: ${{ vars.REPO_SIGNING_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME=$(mktemp -d)
+          trap 'gpgconf --kill gpg-agent || true; rm -rf "$GNUPGHOME"' EXIT
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'CI disposable repository test' rsa2048 sign 1d
+            EXPECTED_SIGNER=$(gpg --batch --with-colons --list-keys | awk -F: '$1=="fpr"{print $10;exit}')
+          else
+            [[ -n "$SIGNING_KEY" && "$EXPECTED_SIGNER" =~ ^[A-F0-9]{40}$ ]] || { echo 'Configure REPO_SIGNING_KEY and REPO_SIGNING_FINGERPRINT first.' >&2; exit 1; }
+            printf '%s' "$SIGNING_KEY" | gpg --batch --import
+          fi
+          unset SIGNING_KEY
+          bash scripts/build-package-repositories.sh "$VERSION" "$RUNNER_TEMP/package-assets" "$RUNNER_TEMP/package-site" "$EXPECTED_SIGNER"
+      - name: Exercise APT and RPM package discovery
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/package-site"
+          for arch in amd64 arm64; do
+            index="$site/apt/dists/stable/main/binary-$arch/Packages"
+            grep -Fx 'Package: awhatsapp' "$index"
+            grep -Fx "Architecture: $arch" "$index"
+            root=$(mktemp -d)
+            mkdir -p "$root/lists/partial" "$root/cache/archives/partial"
+            touch "$root/status"
+            printf 'deb [arch=%s signed-by=%s] file:%s/apt stable main\n' "$arch" "$site/keys/awhatsapp.gpg" "$site" > "$root/sources.list"
+            opts=(-o "Dir::Etc::sourcelist=$root/sources.list" -o Dir::Etc::sourceparts=-
+              -o "Dir::State::lists=$root/lists" -o "Dir::State::status=$root/status"
+              -o "Dir::Cache=$root/cache" -o "APT::Architecture=$arch"
+              -o "APT::Architectures::=$arch" -o "APT::Sandbox::User=$(id -un)" -o Debug::NoLocking=true)
+            apt-get "${opts[@]}" update
+            apt-cache "${opts[@]}" policy awhatsapp | grep -E 'Candidate: [0-9]+\.[0-9]+\.[0-9]+'
+            rm -rf "$root"
+          done
+          for arch in x86_64 aarch64; do
+            test -s "$site/rpm/$arch/repodata/repomd.xml"
+          done
+          test -s "$site/apt/dists/stable/InRelease"
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: ${{ runner.temp }}/package-site
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

@@ -8,6 +8,10 @@
 
 **Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.9
 
+## Package repositories (in preparation)
+
+Independent signed APT and RPM repositories are being prepared for Linux package-manager updates. The current supported distribution channel remains [GitHub Releases](https://github.com/Andre21372/awhatsapp/releases/latest). See [package repository setup and status](packaging/REPOSITORIES.md).
+
 ## Features
 
 - Persistent WhatsApp login, independent of your regular browser.
