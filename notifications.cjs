@@ -31,13 +31,16 @@ function notificationActivationAllowed(event, contents, trusted) {
   } catch { return false; }
 }
 
-function restoreWindow(win, maximized = false) {
+function restoreWindow(win, maximized = false, desktop = 'unknown') {
   if (!win || win.isDestroyed()) return false;
-  if (win.isMinimized()) win.restore();
-  if (maximized && !win.isVisible() && !win.isMaximized()) win.maximize();
+  const wasMinimized=win.isMinimized(), wasHidden=!win.isVisible();
+  if (wasMinimized) win.restore();
+  if (maximized && (wasHidden||wasMinimized) && !win.isMaximized()) win.maximize();
+  // Reassert taskbar visibility after remapping a window hidden in the tray.
   win.show();
-  try { win.moveTop(); } catch { /* compositor may not support stacking */ }
-  win.focus();
+  try { win.setSkipTaskbar(false); } catch { /* compositor may not support this hint */ }
+  if(desktop!=='wayland')try { win.moveTop(); } catch { /* compositor may not support stacking */ }
+  try{win.focus();}catch{/* compositor controls activation */}
   return true;
 }
 

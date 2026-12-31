@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, dialog, session, shell, Notification, Tray, nativeImage, nativeTheme, screen, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, dialog, session, shell, Notification, Tray, nativeImage, nativeTheme, screen, ipcMain, net, powerMonitor } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { autostartPath, status, setAutostart, shouldHideOnClose } = require('./startup.cjs');
@@ -8,6 +8,9 @@ const { languageFor, translator } = require('./locale.cjs');
 const { preferences, visibleBounds, zoomValue, spellLanguages, makePin, verifyPin, validPin, pinGate, badgeBitmap } = require('./desktop.cjs');
 const { createRuntime } = require('./desktop-runtime.cjs');
 const { iconName, watchTrayTheme } = require('./tray-theme.cjs');
+const { trayMenuTemplate, windowShortcut } = require('./tray-menu.cjs');
+const { cachedEffect, trayImageKey, dismissTrackedNotice } = require('./performance.cjs');
+const { createRecovery, transientFailure, recoverableNavigation, desktopSession, canRecoverPage } = require('./recovery.cjs');
 const { unreadTransition, notificationActivationAllowed, restoreWindow } = require('./notifications.cjs');
 const { HOME, isTrusted, isExternal, isPermissionAllowed, mediaCheckAllowed, canOpenChild, browserUserAgent } = require('./policy.cjs');
 
@@ -18,6 +21,10 @@ let tray;
 let stopTrayTheme;
 let behavior = preferences();
 let runtime;
+let recovery;
+let removePowerListeners;
+let navigationSerial=0;
+const desktop=desktopSession();
 let webSession;
 let geometryTimer;
 let updateTimer;
@@ -38,11 +45,15 @@ const mediaGrants = new Set();
 const trustedChildren = new WeakSet();
 const callWindows = new Set();
 const activeNotifications = new Set();
+const taskbarEffect=cachedEffect(), trayImageEffect=cachedEffect(), trayTooltipEffect=cachedEffect(), menuEffect=cachedEffect();
+const trayBases=new Map();
+const dismissNotice=notice=>dismissTrackedNotice(activeNotifications,notice);
 
-function updateBadge(force = false) {
+function updateBadge(force = false, remapped = false) {
   if (!badgeTestTimer || force) {
     refreshTrayBadge(unreadCount || 0);
-    try { return app.setBadgeCount(runtime?.isLocked()?0:unreadCount || 0); } catch { return false; }
+    const count=runtime?.isLocked()?0:unreadCount||0;
+    try { return taskbarEffect.apply(count,()=>app.setBadgeCount(count),force||remapped); } catch { return false; }
   }
   return true;
 }
@@ -50,7 +61,7 @@ function updateBadge(force = false) {
 function resetUnread() {
   unreadCount = null;
   warmUntil = Date.now() + 20000;
-  unreadNotice?.close();
+  dismissNotice(unreadNotice);
   unreadNotice = null;
   updateBadge();
 }
@@ -73,7 +84,7 @@ function savePreferences(value = fallback, grants = mediaGrants, nextBehavior = 
     fs.renameSync(temporary, settingsPath);
     fallback = value;
     behavior = nextBehavior;
-    if (!fallback) unreadNotice?.close();
+    if (!fallback) {dismissNotice(unreadNotice);unreadNotice=null;}
     return true;
   } catch {
     if (!quiet) dialog.showErrorBox('AWhatsapp', 'Instellingen konden niet worden opgeslagen. / Could not save preferences.');
@@ -87,9 +98,14 @@ function showNotification(body, onFailure) {
     onFailure?.('Native notifications are not supported on this desktop.');
     return null;
   }
-  const notice = new Notification({ title: 'AWhatsapp', body, icon });
+  // Wrapper-generated alerts must not add another sound on top of WhatsApp’s own settings.
+  const notice = new Notification({ title: 'AWhatsapp', body, icon, silent: true });
   activeNotifications.add(notice);
-  const remove = () => activeNotifications.delete(notice);
+  const remove = () => {
+    activeNotifications.delete(notice);
+    if(unreadNotice===notice)unreadNotice=null;
+    if(testNotice===notice)testNotice=null;
+  };
   notice.on('close', remove);
   notice.on('click', () => {
     remove();
@@ -107,9 +123,9 @@ function onPageTitle(title) {
   });
   unreadCount = next.count;
   if (next.changed) updateBadge();
-  if (next.count === 0) { unreadNotice?.close(); unreadNotice = null; }
+  if (next.count === 0) { dismissNotice(unreadNotice); unreadNotice = null; }
   if (next.notify) {
-    unreadNotice?.close();
+    dismissNotice(unreadNotice);
     const nl = app.getLocale().startsWith('nl');
     unreadNotice = showNotification(nl
       ? 'Nieuwe activiteit in ongelezen WhatsApp-gesprekken.'
@@ -120,7 +136,7 @@ function onPageTitle(title) {
 function testBadge() {
   if (badgeTestTimer) clearTimeout(badgeTestTimer);
   let ok = false;
-  try { ok = app.setBadgeCount(3); } catch {}
+  try { ok = taskbarEffect.apply(3,()=>app.setBadgeCount(3),true); } catch {}
   refreshTrayBadge(3);
   badgeTestTimer = setTimeout(() => {
     badgeTestTimer = null;
@@ -138,17 +154,19 @@ if (!lock) {
   app.on('second-instance', showMain);
   app.on('will-quit', () => {
     clearTimeout(geometryTimer); clearTimeout(updateTimer); runtime?.closePanel();
+    recovery?.stop();removePowerListeners?.();
     stopTrayTheme?.();
     if (tray && !tray.isDestroyed()) tray.destroy();
   });
   app.on('before-quit', () => {
     quitting = true;
+    recovery?.stop();
     persistGeometry();
     runtime?.closePanel();
     if (badgeTestTimer) clearTimeout(badgeTestTimer);
     unreadCount = null;
     updateBadge(true);
-    for (const notice of activeNotifications) notice.close();
+    closeNotices();
   });
   app.on('window-all-closed', () => { if (!resetting) app.quit(); });
   app.whenReady().then(start).catch(error => {
@@ -214,10 +232,11 @@ function installNavigationGuards(wc, allowBlank = false) {
       title: 'AWhatsapp', icon, autoHideMenuBar: true,
       webPreferences: { session: wc.session, contextIsolation: true, sandbox: true,
         nodeIntegration: false, nodeIntegrationInSubFrames: false,
-        webSecurity: true, allowRunningInsecureContent: false, webviewTag: false }
+        webSecurity: true, allowRunningInsecureContent: false, backgroundThrottling: true, webviewTag: false }
     } };
   });
   wc.on('did-create-window', (child, details) => {
+    child.setMenu(null);
     callWindows.add(child);
     child.on('closed', () => callWindows.delete(child));
     const contents = child.webContents;
@@ -229,12 +248,16 @@ function installNavigationGuards(wc, allowBlank = false) {
 function showMain() {
   if (runtime?.isLocked()) { runtime.showUnlock(); return; }
   if (!win || win.isDestroyed()) return;
-  restoreWindow(win, behavior.maximized);
+  if (restoreWindow(win, behavior.maximized, desktop)) updateBadge(false,true);
 }
 
 function trayImage(name, count = 0) {
-  const themed = nativeImage.createFromPath(path.join(__dirname, name));
-  const base = (themed.isEmpty() ? nativeImage.createFromPath(icon) : themed).resize({width:64,height:64});
+  let base=trayBases.get(name);
+  if(!base){
+    const themed=nativeImage.createFromPath(path.join(__dirname,name));
+    base=(themed.isEmpty()?nativeImage.createFromPath(icon):themed).resize({width:64,height:64});
+    trayBases.set(name,base);
+  }
   if (!(count>0)) return base.resize({width:32,height:32});
   return nativeImage.createFromBitmap(badgeBitmap(base.toBitmap(),count),{width:64,height:64}).resize({width:32,height:32});
 }
@@ -244,8 +267,10 @@ function refreshTrayBadge(count = badgeTestTimer ? 3 : unreadCount || 0) {
   // Do not display unread counts when PIN-locked.
   if(runtime?.isLocked()) count=0;
   try {
-    tray.setImage(trayImage(iconName(nativeTheme.shouldUseDarkColors),count));
-    tray.setToolTip('AWhatsapp'+(count?' · '+count+' '+label('ongelezen gesprekken','unread chats'):''));
+    const name=iconName(nativeTheme.shouldUseDarkColors);
+    const tooltip='AWhatsapp'+(count?' · '+count+' '+label('ongelezen gesprekken','unread chats'):'');
+    trayImageEffect.apply(trayImageKey(name,count),()=>tray.setImage(trayImage(name,count)));
+    trayTooltipEffect.apply(tooltip,()=>tray.setToolTip(tooltip));
   } catch(error){console.warn('AWhatsapp: tray icon update failed:',error.message);}
 }
 function applySpelling() {
@@ -264,9 +289,11 @@ function setZoom(value) {
 }
 function persistGeometry() {
   clearTimeout(geometryTimer);
-  if(!win||win.isDestroyed()||resetting)return;
-  const bounds=win.getNormalBounds();
-  savePreferences(fallback,mediaGrants,{...behavior,bounds,maximized:win.isMaximized()},true);
+  if(!win||win.isDestroyed()||resetting||win.isMinimized())return;
+  const bounds=win.getNormalBounds(),maximized=win.isMaximized();
+  if(behavior.maximized===maximized && behavior.bounds &&
+    ['x','y','width','height'].every(key=>behavior.bounds[key]===bounds[key]))return;
+  savePreferences(fallback,mediaGrants,{...behavior,bounds,maximized},true);
 }
 function scheduleGeometry() {
   clearTimeout(geometryTimer);
@@ -286,7 +313,7 @@ function applyPrivacy() {
   }).catch(()=>{});
 }
 function closeNotices(){
-  for(const notice of activeNotifications)notice.close();
+  for(const notice of activeNotifications)dismissNotice(notice);
   activeNotifications.clear();unreadNotice=null;testNotice=null;
 }
 function refreshSettings(){
@@ -297,7 +324,8 @@ function panelState(){
   let startup='foreign';try{startup=status(autostartPath());}catch{}
   return {autostart:startup==='enabled',autostartAvailable:app.isPackaged&&startup!=='foreign',
     trayAvailable:!!(tray&&!tray.isDestroyed()),audio:mediaGrants.has('audio'),video:mediaGrants.has('video'),
-    fallback,spellLanguages:webSession?.getSpellCheckerLanguages()||[]};
+    fallback,spellLanguages:webSession?.getSpellCheckerLanguages()||[],
+    connection:recovery?.status()||'idle'};
 }
 function localized(n,e){return translator(languageFor(app.getPreferredSystemLanguages(),app.getLocale()))(n,e);}
 async function panelSet(request,stillAuthorized=()=>true){
@@ -322,7 +350,15 @@ async function panelSet(request,stillAuthorized=()=>true){
       }
       if(!setMediaGrant(key,value))return {ok:false};
     }else if(key==='fallback'){
-      if(typeof value!=='boolean'||!savePreferences(value))return {ok:false};
+      if(typeof value!=='boolean')return {ok:false};
+      if(value&&!fallback){
+        const result=await dialog.showMessageBox({type:'info',title:'AWhatsapp',
+          message:localized('Extra meldingen inschakelen?','Enable extra notifications?'),
+          detail:localized('Gebruik dit alleen als WhatsApp Web geen desktopmeldingen toont. Dit kan dubbele meldingen geven en volgt niet altijd gedempte gesprekken.','Use only if WhatsApp Web notifications do not appear. This may duplicate notifications and may not respect muted chats.'),
+          buttons:[localized('Annuleren','Cancel'),localized('Inschakelen','Enable')],defaultId:0,cancelId:0});
+        if(result.response!==1||!stillAuthorized()||runtime?.isLocked())return {ok:false};
+      }
+      if(!savePreferences(value))return {ok:false};
     }else if(['startMinimized','closeToTray','dnd','privacy','spellcheck','checkUpdates'].includes(key)){
       if(typeof value!=='boolean'||(key==='closeToTray'&&value&&!panelState().trayAvailable))return {ok:false};
       if(!savePreferences(fallback,mediaGrants,{...behavior,[key]:value}))return {ok:false};
@@ -342,9 +378,14 @@ function panelSetPin(value){
   const ok=savePreferences(fallback,mediaGrants,{...behavior,pin});
   makeMenu();return {ok,message:ok?localized('Pincode bijgewerkt.','PIN updated.'):''};
 }
-function testNoticeFromPanel(){
-  if(behavior.dnd||runtime?.isLocked())return;
-  testNotice?.close();testNotice=showNotification(localized('Dit is een testmelding van AWhatsapp.','This is an AWhatsapp test notification.'));
+function testNoticeFromPanel(parent){
+  if(behavior.dnd||runtime?.isLocked())return false;
+  dismissNotice(testNotice);
+  testNotice=showNotification(localized('Dit is een testmelding van AWhatsapp.','This is an AWhatsapp test notification.'),error=>{
+    const options={type:'warning',message:localized('Desktopmelding mislukt','Desktop notification failed'),detail:error};
+    (parent&&!parent.isDestroyed()?dialog.showMessageBox(parent,options):dialog.showMessageBox(options)).catch(()=>{});
+  });
+  return !!testNotice;
 }
 async function deviceTest(){
   if(!win||win.isDestroyed()||!isTrusted(win.webContents.getURL())||runtime?.isLocked())return {ok:false,message:localized('Open WhatsApp eerst.','Open WhatsApp first.')};
@@ -356,6 +397,7 @@ async function deviceTest(){
 
 function createTray() {
   try {
+    trayImageEffect.reset();trayTooltipEffect.reset();menuEffect.reset();
     tray = new Tray(trayImage(iconName(nativeTheme.shouldUseDarkColors)));
     stopTrayTheme = watchTrayTheme(nativeTheme, () => refreshTrayBadge());
     tray.setToolTip('AWhatsapp');
@@ -368,144 +410,103 @@ function createTray() {
   }
 }
 
+function showAbout() {
+  const label = translator(languageFor(app.getPreferredSystemLanguages(), app.getLocale()));
+  return dialog.showMessageBox({
+    type: 'info', title: 'AWhatsapp', message: 'AWhatsapp',
+    icon: nativeImage.createFromPath(icon),
+    detail: label('Versie', 'Version') + ': ' + app.getVersion() + '\n' +
+      label('Ontwikkelaar', 'Developer') + ': André Scheermeijer\n\n' +
+      label('Onofficiële Linux-app voor WhatsApp Web. Niet verbonden aan WhatsApp of Meta.',
+      'Unofficial Linux app for WhatsApp Web. Not affiliated with WhatsApp or Meta.')
+  });
+}
+
+async function navigateHome(){
+  const current=win;
+  if(!current||current.isDestroyed()||quitting||resetting)return {ok:false};
+  const serial=++navigationSerial;
+  try{
+    await current.loadURL(HOME);
+    if(serial!==navigationSerial||current!==win||current.isDestroyed())return {ok:false,stale:true};
+    if(!isTrusted(current.webContents.getURL()))return {ok:false};
+    return {ok:true};
+  }catch(error){return serial===navigationSerial?{ok:false,error}:{ok:false,stale:true};}
+}
+
+async function reloadMain() {
+  if (!win || win.isDestroyed() || resetting || quitting || runtime?.isLocked()) return {ok:false};
+  recovery?.loading();
+  const result=await navigateHome();
+  if(result.stale)return {ok:false};
+  if(result.ok){recovery?.success();return {ok:true};}
+  if(transientFailure(result.error)){
+    recovery?.fail(result.error);
+    return {ok:false,message:localized('Netwerkfout. AWhatsapp probeert automatisch opnieuw.','Network error. AWhatsapp will retry automatically.')};
+  }
+  if(result.error?.errno!==-3)recovery?.error();
+  return {ok:false,message:localized('Opnieuw laden mislukt.','Reload failed.')};
+}
+
+function installRecovery(wc){
+  recovery=createRecovery({
+    online:()=>net.isOnline(),
+    canReload:()=>canRecoverPage({quitting,resetting,locked:runtime.isLocked(),contents:wc,
+      callCount:callWindows.size,downloads:runtime.hasActiveDownloads(),choosingCapture:runtime.isChoosingCapture()}),
+    reload:navigateHome,
+    onState:value=>runtime.notifyConnection(value)
+  });
+  const suspend=()=>{
+    recovery.suspend();
+    persistGeometry();
+    if(badgeTestTimer){clearTimeout(badgeTestTimer);badgeTestTimer=null;updateBadge(true);}
+  };
+  const resume=()=>{
+    if(quitting||resetting||!win||win.isDestroyed())return;
+    // Leave an already loaded WhatsApp page alone: its own WebSocket client reconnects.
+    // Avoid a duplicate fallback alert when the page catches up after sleep.
+    warmUntil=Date.now()+20000;
+    try{onPageTitle(wc.getTitle());}catch{}
+    updateBadge(true);
+    recovery.resume();
+  };
+  powerMonitor.on('suspend',suspend);powerMonitor.on('resume',resume);
+  removePowerListeners=()=>{
+    powerMonitor.removeListener('suspend',suspend);powerMonitor.removeListener('resume',resume);
+    removePowerListeners=null;
+  };
+  recovery.loading();
+}
+
 function makeMenu() {
-  const language = languageFor(app.getPreferredSystemLanguages(), app.getLocale());
-  const label = translator(language);
-  if(runtime?.isLocked()){
-    const menu=Menu.buildFromTemplate([{label:label('AWhatsapp openen','Open AWhatsapp'),click:showMain},{label:label('AWhatsapp afsluiten','Quit AWhatsapp'),click:()=>app.quit()}]);
-    Menu.setApplicationMenu(null);if(tray&&!tray.isDestroyed())tray.setContextMenu(menu);return;
-  }
-  let startupStatus = 'foreign';
-  try { startupStatus = status(autostartPath()); } catch {}
-  const startupItems = [
-    { type: 'checkbox', label: label('Starten met systeemstart', 'Start on system startup'),
-      checked: startupStatus === 'enabled', enabled: app.isPackaged && startupStatus !== 'foreign',
-      click: item => {
-        try {
-          setAutostart(autostartPath(), item.checked, process.env.APPIMAGE || process.execPath);
-        } catch (error) {
-          showMain();
-          dialog.showErrorBox('AWhatsapp', label('Automatisch starten kon niet worden ingesteld: ', 'Could not configure startup: ') + error.message);
-        } finally { makeMenu(); }
-      }
-    },
-    ...[['startMinimized', 'Geminimaliseerd starten', 'Start minimized'],
-        ['closeToTray', 'Sluiten naar systeemvak', 'Close to system tray']].map(([key, n, e]) => ({
-      type: 'checkbox', label: label(n, e), checked: behavior[key],
-      enabled: key !== 'closeToTray' || !!(tray && !tray.isDestroyed()),
-      click: item => { savePreferences(fallback, mediaGrants, { ...behavior, [key]: item.checked }); makeMenu(); }
-    }))
-  ];
-  const template = [
-    { label: 'AWhatsapp', submenu: [
-      { label: label('Opnieuw laden', 'Reload'), accelerator: 'Ctrl+R', click: () => win?.loadURL(HOME).catch(() => {}) },
-      { label: label('Aanmeldsessie wissen…', 'Clear login session…'), click: resetSession },
-      { type: 'separator' }, { role: 'quit', label: label('Afsluiten', 'Quit') }
-    ] },
-    { label: label('Bewerken', 'Edit'), submenu: [
-      { role: 'undo' }, { role: 'redo' }, { type: 'separator' },
-      { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }
-    ] },
-    { label: label('Beeld', 'View'), submenu: [
-      { label:label('Zoom herstellen','Reset zoom'), accelerator:'Ctrl+0', click:()=>setZoom(1) }, {label:label('Inzoomen','Zoom in'),accelerator:'Ctrl+=',click:()=>setZoom(behavior.zoom+0.1)}, {label:label('Uitzoomen','Zoom out'),accelerator:'Ctrl+-',click:()=>setZoom(behavior.zoom-0.1)}, { role: 'togglefullscreen' }
-    ] },
-    { label: label('⚙ Instellingen', '⚙ Settings'), submenu: [
-      { label:label('Instellingen openen…','Open settings…'),accelerator:'Ctrl+,',click:()=>runtime?.openPanel() },
-      ...startupItems, { type: 'separator' },
-      { label: label('Toestemmingen', 'Permissions'), submenu: [
-        ...[['audio', 'Microfoon toestaan', 'Allow microphone'], ['video', 'Camera toestaan', 'Allow camera']].map(([type, nlLabel, enLabel]) => ({
-          type: 'checkbox', checked: mediaGrants.has(type), label: label(nlLabel, enLabel),
-          click: async item => {
-            if (item.checked) {
-              showMain();
-              const answer = await dialog.showMessageBox(win, {
-                type: 'question', title: 'AWhatsapp',
-                message: label(nlLabel, enLabel) + '?',
-                detail: label('Alleen web.whatsapp.com krijgt deze toestemming. Je kunt dit later weer uitzetten.',
-                  'Only web.whatsapp.com receives this permission. You can revoke it later.'),
-                buttons: [label('Annuleren', 'Cancel'), label('Toestaan', 'Allow')], defaultId: 0, cancelId: 0
-              });
-              if (answer.response !== 1) { makeMenu(); return; }
-            }
-            setMediaGrant(type, item.checked);
-            makeMenu();
-          }
-        })),
-        { type: 'separator' },
-        { label: label('WhatsApp opnieuw laden', 'Reload WhatsApp'), click: () => win?.loadURL(HOME).catch(() => {}) }
-      ] },
-      { label: label('Meldingen', 'Notifications'), submenu: [
-        { type:'checkbox', label:label('Niet storen','Do not disturb'),checked:behavior.dnd,click:item=>panelSet({key:'dnd',value:item.checked}) },
-        { label: label('Test desktopmelding', 'Test desktop notification'), click: () => {
-          testNotice?.close();
-          testNotice = showNotification(label('Dit is een testmelding van AWhatsapp.', 'This is an AWhatsapp test notification.'), error =>
-            dialog.showMessageBox(win, { type: 'warning', message: label('Desktopmelding mislukt', 'Desktop notification failed'), detail: error }));
-        } },
-        { label: label('Test taakbalkteller (10 seconden)', 'Test taskbar badge (10 seconds)'), click: testBadge },
-        { type: 'separator' },
-        { type: 'checkbox', checked: fallback,
-          label: label('Extra meldingen bij ongelezen gesprekken', 'Extra notifications for unread chats'),
-          click: async item => {
-            if (item.checked) {
-              showMain();
-              const result = await dialog.showMessageBox(win, {
-                type: 'info',
-                title: 'AWhatsapp',
-                message: label('Extra meldingen inschakelen?', 'Enable extra notifications?'),
-                detail: label('Gebruik dit als WhatsApp Web geen desktopmeldingen toont. Je krijgt alleen een algemene melding wanneer het aantal ongelezen gesprekken stijgt terwijl AWhatsapp niet actief is. Dit kan dubbele meldingen geven en volgt niet altijd gedempte gesprekken. Zet dit uit als je de normale meldingen gebruikt.',
-                'Use this when WhatsApp Web notifications do not appear. A generic notification is displayed only when the unread chat counter increases while AWhatsapp is unfocused. It may duplicate Web notifications and may not respect muted chats. Turn off when normal notifications work.'),
-                buttons: [label('Annuleren', 'Cancel'), label('Inschakelen', 'Enable')], defaultId: 0, cancelId: 0
-              });
-              if (result.response !== 1) { makeMenu(); return; }
-            }
-            savePreferences(item.checked);
-            makeMenu();
-          }
-        }
-      ] },
-    ] },
-    { label: label('Help', 'Help'), submenu: [
-      { label: label('WhatsApp Helpcentrum', 'WhatsApp Help Center'), click: () => external('https://faq.whatsapp.com/') },
-      { label: label('Info over AWhatsapp', 'About AWhatsapp'), click: () => dialog.showMessageBox({
-        type: 'info', title: 'AWhatsapp',
-        message: 'AWhatsapp',
-        icon: nativeImage.createFromPath(icon),
-        detail: label('Versie', 'Version') + ': ' + app.getVersion() + '\n' +
-          label('Ontwikkelaar', 'Developer') + ': André Scheermeijer\n\n' +
-          label('Onofficiële Linux-app voor WhatsApp Web. Niet verbonden aan WhatsApp of Meta.',
-          'Unofficial Linux app for WhatsApp Web. Not affiliated with WhatsApp or Meta.')
-      }) }
-    ] }
-  ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
-  if (win && !win.isDestroyed()) win.setMenuBarVisibility(false);
+  const language=languageFor(app.getPreferredSystemLanguages(),app.getLocale());
+  const label=translator(language);
+  const locked=!!runtime?.isLocked();
+  const key=language+':'+locked+':'+!!(tray&&!tray.isDestroyed());
+  menuEffect.apply(key,()=>{
+  // No application menu bar (including Alt). The tray is the only menu.
+  Menu.setApplicationMenu(null);
+  if (win && !win.isDestroyed()) win.setMenu(null);
   if (tray && !tray.isDestroyed()) {
-    tray.setContextMenu(Menu.buildFromTemplate([
-      { label: label('AWhatsapp openen', 'Open AWhatsapp'), click: showMain },
-      { type: 'separator' },
-      { ...template[3], label: label('Instellingen', 'Settings') },
-      { label:label('Downloads','Downloads'),click:()=>runtime?.openPanel('settings','downloads') },
-      { label:label('Controleren op updates','Check for updates'),click:()=>runtime?.checkUpdate(true) },
-      ...(behavior.pin?[{label:label('Vergrendelen','Lock'),click:()=>runtime?.lock()}]:[]),
-      { label: label('Opnieuw laden', 'Reload'), click: () => { showMain(); win?.loadURL(HOME).catch(() => {}); } },
-      { label: label('Aanmeldsessie wissen…', 'Clear login session…'), click: () => { showMain(); resetSession(); } },
-      template[4].submenu[0],
-      { type: 'separator' },
-      { label: label('AWhatsapp afsluiten', 'Quit AWhatsapp'), click: () => app.quit() },
-      template[4].submenu[1]
-    ]));
+    tray.setContextMenu(Menu.buildFromTemplate(trayMenuTemplate(label, {
+      locked, open: showMain, settings:()=>runtime?.openPanel(),
+      quit:()=>app.quit(), about:showAbout
+    })));
   }
+  });
 }
 
 async function start() {
   loadPreferences();
+  nativeTheme.themeSource = 'system';
   resetUnread();
   const ses = session.fromPartition('persist:awhatsapp');
   webSession=ses;
   runtime=createRuntime({icon,language:()=>languageFor(app.getPreferredSystemLanguages(),app.getLocale()),state:()=>behavior,
-    canLock:()=>callWindows.size===0,hideForLock:()=>{closeNotices();if(badgeTestTimer){clearTimeout(badgeTestTimer);badgeTestTimer=null;}win?.hide();try{app.setBadgeCount(0);}catch{}},
+    canLock:()=>callWindows.size===0,hideForLock:()=>{closeNotices();if(badgeTestTimer){clearTimeout(badgeTestTimer);badgeTestTimer=null;}win?.hide();try{taskbarEffect.apply(0,()=>app.setBadgeCount(0),true);}catch{}},
     refresh:()=>{refreshSettings();if(!runtime.isLocked())updateBadge(true);},show:showMain,
     panelState,set:panelSet,setPin:panelSetPin,testNotice:testNoticeFromPanel,testBadge,deviceTest,
+    reload:reloadMain,resetSession,help:()=>external('https://faq.whatsapp.com/'),
     trusted:trustedContents,trustedOrigin:isTrusted});
   applySpelling();
   ses.on('will-download',runtime.trackDownload);
@@ -552,23 +553,27 @@ async function start() {
     } catch { callback(false); }
   });
 
+  Menu.setApplicationMenu(null);
   win = new BrowserWindow({
     title: 'AWhatsapp', width: 1180, height: 800, minWidth: 420, minHeight: 450,
     ...visibleBounds(behavior.bounds,screen.getAllDisplays().map(d=>d.workArea)),
-    icon, show: false, autoHideMenuBar: true, backgroundColor: '#111b21',
+    icon, show: false, skipTaskbar: false, autoHideMenuBar: true, backgroundColor: '#111b21',
     webPreferences: {
       session: ses, preload: path.join(__dirname, 'notification-preload.cjs'), contextIsolation: true, nodeIntegration: false,
       sandbox: true, webSecurity: true, allowRunningInsecureContent: false,
-      spellcheck: true, webviewTag: false
+      spellcheck: true, backgroundThrottling: true, webviewTag: false
     }
   });
   createTray();
-  if(behavior.maximized&&!behavior.pin)win.maximize();
   if(behavior.pin)runtime.startLocked();
   else if (behavior.startMinimized) {
-    win.showInactive();
+    // showInactive is not supported on native Wayland. Never force an X11 backend.
+    if(desktop==='wayland')win.show();else win.showInactive();
     win.minimize();
-  } else win.show();
+  } else {
+    if(behavior.maximized)win.maximize();
+    win.show();
+  }
   win.on('move',scheduleGeometry);win.on('resize',scheduleGeometry);
   win.on('maximize',scheduleGeometry);win.on('unmaximize',scheduleGeometry);
   win.on('focus',applyPrivacy);win.on('blur',applyPrivacy);
@@ -582,6 +587,22 @@ async function start() {
     }
   });
   const wc = win.webContents;
+  installRecovery(wc);
+  // Retain window-local shortcuts without exposing a second menu bar.
+  wc.on('before-input-event',(event,input)=>{
+    const action=windowShortcut(input,!!runtime?.isLocked());
+    if(!action)return;
+    event.preventDefault();
+    switch(action){
+      case 'settings': runtime?.openPanel(); break;
+      case 'reload': reloadMain(); break;
+      case 'zoomReset': setZoom(1); break;
+      case 'zoomIn': setZoom(behavior.zoom+0.1); break;
+      case 'zoomOut': setZoom(behavior.zoom-0.1); break;
+      case 'fullscreen': if(!win.isDestroyed())win.setFullScreen(!win.isFullScreen()); break;
+      case 'quit': app.quit(); break;
+    }
+  });
   let lastActivation = -Infinity;
   const activateFromWebNotice = event => {
     if (!notificationActivationAllowed(event, wc, isTrusted)) return;
@@ -595,23 +616,29 @@ async function start() {
   installNavigationGuards(wc);
   win.on('page-title-updated', (event, title) => {
     event.preventDefault();
-    onPageTitle(title);
-    win.setTitle('AWhatsapp');
+    onPageTitle(title); // preventDefault keeps the existing fixed title.
   });
   wc.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
     // Electron 45 passes navigation details in the event; keep compatibility with older positional args.
     const details = _event;
     if ((details.isMainFrame ?? isMainFrame) && !(details.isSameDocument ?? isInPlace)) {privacyKey=null;resetUnread();}
   });
+  wc.on('did-navigate', (_event,url,httpResponseCode)=>{
+    if(isTrusted(url)&&httpResponseCode>=200&&httpResponseCode<400)recovery.success();
+  });
   wc.on('did-finish-load', () => { wc.setZoomFactor(behavior.zoom);onPageTitle(wc.getTitle());applyPrivacy(); });
-  wc.on('render-process-gone', resetUnread);
+  wc.on('render-process-gone', () => { recovery.error();resetUnread(); });
   win.on('closed', () => {
+    recovery?.stop();removePowerListeners?.();
     for (const child of callWindows) if (!child.isDestroyed()) child.destroy();
     resetUnread();
     if (badgeTestTimer) { clearTimeout(badgeTestTimer); badgeTestTimer = null; updateBadge(true); }
   });
   wc.on('did-fail-load', async (_event, code, _description, url, isMainFrame) => {
-    if (!isMainFrame || code === -3 || !isTrusted(url) || quitting || resetting || loadingError || runtime?.isLocked()) return;
+    if (!isMainFrame || code === -3 || !isTrusted(url) || quitting || resetting) return;
+    if(recoverableNavigation(code,url,isMainFrame)&&recovery.fail(code))return; // retry only known transient main-frame network failures.
+    recovery.error();
+    if(loadingError || runtime?.isLocked())return;
     loadingError = true;
     try {
       const result = await dialog.showMessageBox(win, {
@@ -620,27 +647,36 @@ async function start() {
         buttons: ['Opnieuw / Retry', 'Sluiten / Close'], cancelId: 1
       });
       loadingError = false;
-      if (result.response === 0 && !quitting) win.loadURL(HOME).catch(() => {});
+      if (result.response === 0 && !quitting) reloadMain();
       else app.quit();
     } finally { loadingError = false; }
   });
   // The remote page has only a sandboxed, activation-only notification bridge; settings IPC remains restricted to the local panel.
   makeMenu();
-  win.setMenuBarVisibility(false);
-  await win.loadURL(HOME).catch(() => {});
+  win.setMenu(null);
+  const initial=await navigateHome();
+  if(!initial.stale){
+    if(initial.ok)recovery.success();
+    else if(transientFailure(initial.error))recovery.fail(initial.error);
+    else if(initial.error?.errno!==-3)recovery.error();
+  }
   if(behavior.checkUpdates)updateTimer=setTimeout(()=>{if(behavior.checkUpdates&&!runtime.isLocked())runtime.checkUpdate(false);},15000);
 }
 
-async function resetSession() {
-  if (!win || win.isDestroyed() || resetting) return;
-  const result = await dialog.showMessageBox(win, {
+let resetConfirmation = false;
+async function resetSession(parent, stillAuthorized = () => true) {
+  if (!win || win.isDestroyed() || resetting || resetConfirmation || runtime?.isLocked()) return {ok:false};
+  resetConfirmation = true;
+  let result;
+  try { result = await dialog.showMessageBox(parent, {
     type: 'warning', title: 'AWhatsapp',
-    message: 'Aanmeldsessie wissen / Clear login session?',
-    detail: 'Je moet WhatsApp daarna opnieuw koppelen. You will need to link WhatsApp again.',
-    buttons: ['Annuleren / Cancel', 'Wissen / Clear'], defaultId: 0, cancelId: 0
-  });
-  if (result.response !== 1) return;
+    message: localized('Lokale aanmeldsessie wissen?','Clear local login session?'),
+    detail: localized('Je moet WhatsApp daarna opnieuw koppelen.','You will need to link WhatsApp again.'),
+    buttons: [localized('Annuleren','Cancel'), localized('Wissen','Clear')], defaultId: 0, cancelId: 0
+  }); } finally { resetConfirmation = false; }
+  if (result.response !== 1 || !stillAuthorized() || runtime?.isLocked() || !win || win.isDestroyed()) return {ok:false};
   resetting = true;
+  recovery?.stop();
   try {
     // Destroy the active page before clearing storage, to stop it recreating cookies/local data.
     const ses = win.webContents.session;
@@ -650,8 +686,10 @@ async function resetSession() {
     savePreferences(false, new Set());
     app.relaunch();
     app.exit(0);
+    return {ok:true};
   } catch {
     dialog.showErrorBox('AWhatsapp', 'De sessie kon niet worden gewist. Probeer opnieuw.');
     app.quit();
+    return {ok:false};
   } finally { resetting = false; }
 }

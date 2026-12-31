@@ -1,7 +1,7 @@
 'use strict';
 const api=window.awhatsappPanel;
 const content=document.getElementById('content'), feedback=document.getElementById('feedback');
-let state, poll;
+let state, latestDownloads;
 function t(n,e){return state?.language==='nl'?n:e;}
 function el(tag,props={},...children){const node=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')node.className=v;else if(k==='text')node.textContent=v;else if(k.startsWith('on'))node.addEventListener(k.slice(2),v);else node[k]=v;}for(const child of children){if(child)node.append(child);}return node;}
 function section(title){const s=el('section',{},el('h2',{text:title}));content.append(s);return s;}
@@ -39,8 +39,41 @@ function renderSettings(){
   row(s,t('Downloadgeschiedenis','Download history'),button(t('Wissen','Clear'),()=>run('clearDownloads')),t('Alleen deze sessie. Bestanden worden niet verwijderd.','This session only. Files are not deleted.'));
   const downloadList=el('div',{id:'downloads'});s.append(downloadList);renderDownloads(downloadList);
   s=section(t('Updates','Updates'));toggle(s,'checkUpdates',t('Automatisch controleren','Check automatically'));row(s,t('Geïnstalleerde versie','Installed version'),el('div',{class:'actions'},button(t('Controleer','Check'),()=>run('checkUpdate',null,false)),button(t('Downloads','Downloads'),()=>run('openReleases',null,false))),state.version);
+  s=section(t('Onderhoud en hulp','Maintenance and help'));
+  row(s,t('Status van de pagina','Page status'),el('span',{id:'connection-state',text:connectionLabel(state.connection)}),t('Status van paginalading, niet van WhatsApp-berichtenservers.','Page-load status, not WhatsApp messaging-server status.'));
+  row(s,t('WhatsApp opnieuw laden','Reload WhatsApp'),button(t('Opnieuw laden','Reload'),()=>run('reload',null,false)),t('Een lopend gesprek kan worden onderbroken.','An active call may be interrupted.'));
+  row(s,t('Lokale aanmeldsessie wissen','Clear local login session'),button(t('Wissen…','Clear…'),()=>run('resetSession',null,false)),t('Je moet WhatsApp daarna opnieuw koppelen.','You will need to link WhatsApp again.'));
+  row(s,t('WhatsApp Helpcentrum','WhatsApp Help Center'),button(t('Openen','Open'),()=>run('help',null,false)));
   if(state.section==='downloads')downloadList.scrollIntoView({block:'center'});
 }
-async function load(){state=await api.read();document.documentElement.lang=state.language;content.replaceChildren();if(state.mode==='lock')renderLock();else renderSettings();}
-load().then(()=>{if(state.mode==='settings')poll=setInterval(async()=>{try{const next=await api.read();if(next.mode!=='settings')return;if(JSON.stringify(state.downloads)!==JSON.stringify(next.downloads)){state.downloads=next.downloads;const target=document.getElementById('downloads');if(target)renderDownloads(target);}}catch{}},1200);}).catch(()=>{feedback.textContent='AWhatsapp settings unavailable.';});
-window.addEventListener('beforeunload',()=>clearInterval(poll));
+function rememberDownloads(update){
+  if(!update||!Number.isSafeInteger(update.revision)||!Array.isArray(update.downloads))return;
+  if(!latestDownloads||update.revision>latestDownloads.revision)latestDownloads=update;
+  if(state?.mode!=='settings'||latestDownloads.revision<=state.downloadRevision)return;
+  state.downloadRevision=latestDownloads.revision;state.downloads=latestDownloads.downloads;
+  const target=document.getElementById('downloads');if(target)renderDownloads(target);
+}
+function connectionLabel(value){
+  const labels={idle:['Nog niet geladen','Not yet loaded'],loading:['Laden…','Loading…'],loaded:['Pagina geladen','Page loaded'],retrying:['Automatisch herstel…','Retrying…'],offline:['Netwerk offline','Network offline'],deferred:['Herstel uitgesteld','Recovery deferred'],paused:['Herstel gepauzeerd','Recovery paused'],error:['Laden mislukt','Load failed']};
+  const pair=labels[value]||labels.idle;return t(...pair);
+}
+let connectionUpdate=null;
+const unsubscribeConnection=api.onConnection(value=>{
+  if(typeof value!=='string')return;
+  connectionUpdate=value;
+  if(state?.mode==='settings')state.connection=value;
+  const target=document.getElementById('connection-state');if(target)target.textContent=connectionLabel(value);
+});
+const unsubscribe=api.onDownloads(rememberDownloads);
+async function load(){
+  connectionUpdate=null;
+  const next=await api.read();
+  if(next.mode==='settings'&&connectionUpdate!==null)next.connection=connectionUpdate;
+  if(next.mode==='settings'&&latestDownloads&&latestDownloads.revision>next.downloadRevision){
+    next.downloadRevision=latestDownloads.revision;next.downloads=latestDownloads.downloads;
+  }
+  state=next;document.documentElement.lang=state.language;content.replaceChildren();
+  if(state.mode==='lock')renderLock();else renderSettings();
+}
+load().catch(()=>{feedback.textContent='AWhatsapp settings unavailable.';});
+window.addEventListener('beforeunload',()=>{unsubscribe();unsubscribeConnection();});

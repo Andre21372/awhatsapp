@@ -6,7 +6,7 @@
 
 **An unofficial WhatsApp Web desktop app for Linux.** AWhatsapp wraps the genuine [WhatsApp Web](https://web.whatsapp.com/) service in a dedicated Electron window with Linux desktop integration. It is not affiliated with WhatsApp or Meta.
 
-**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.1 (preview)
+**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.5 (preview)
 
 ## Features
 
@@ -35,7 +35,7 @@ Open a terminal in the folder containing the extracted files. Choose **one** pac
 ### Zorin OS, Ubuntu, Debian, Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.2.1_amd64.deb
+sudo apt install ./AWhatsapp_0.2.5_amd64.deb
 ```
 
 For ARM64 use the package ending in `_arm64.deb`. AWhatsapp appears in the application launcher; alternatively run `awhatsapp` without sudo.
@@ -75,7 +75,7 @@ The app uses a separate persistent Electron profile. It does not import cookies 
 
 ## System tray and settings
 
-Click the AWhatsapp icon in the system tray (the notification area of the desktop panel). The context menu includes opening the window, settings, reload, clear login session, help, quit and **About AWhatsapp**. The window's menu bar is hidden by default; press **Alt** if you need the fallback menu.
+Click the AWhatsapp icon in the system tray (the notification area of the desktop panel). The context menu contains only **Open AWhatsapp**, **Settings**, **Quit AWhatsapp** and **About AWhatsapp**. All configuration and maintenance actions (including downloads, updates, reload, session reset and help) are in the single Settings window. There is no application menu bar, including when pressing Alt. If the system tray is unavailable, use **Ctrl+,** in the main window to open Settings.
 
 | Setting | What it does |
 | --- | --- |
@@ -103,7 +103,7 @@ When AWhatsapp is completely terminated it cannot receive desktop alerts. Keep i
 
 ## Voice and video calls
 
-Open **Tray → Settings → Permissions**, enable the microphone and/or camera, then confirm. Permissions are restricted to WhatsApp Web and may be revoked later (end active calls first). Reload WhatsApp if needed. Check your microphone and webcam in the Linux sound/device settings, too.
+Open **Tray → Settings → Calls and video**, enable the microphone and/or camera, then confirm. Permissions are restricted to WhatsApp Web and may be revoked later (end active calls first). Reload WhatsApp if needed. Check your microphone and webcam in the Linux sound/device settings, too.
 
 Calling depends on the features available in WhatsApp Web for your account and on Linux hardware support. Screen sharing requests require a trusted page, user gesture and explicit screen/window selection. Linux portal and WhatsApp Web support vary; system-audio sharing is not supplied. Voice/video calling is not yet confirmed on all systems; AWhatsapp cannot enable a feature unavailable in WhatsApp Web.
 
@@ -126,17 +126,17 @@ Updates normally preserve the linked session and local preferences. Do not unins
 
 Turn off **Start on system startup** and quit before uninstalling. On Debian-based systems run `sudo apt remove awhatsapp`; on Fedora `sudo dnf remove awhatsapp`; on openSUSE `sudo zypper remove awhatsapp`. For AppImage, delete the executable after disabling autostart.
 
-To clear local WhatsApp session data, use **Clear login session…** in the tray before removing the app. You will need to link the phone again. This is separate from revoking the linked device on WhatsApp servers via **Linked devices** on your phone. Package removal does not automatically erase your user profile.
+To clear local WhatsApp session data, use **Settings → Maintenance and help → Clear local login session** before removing the app. You will need to link the phone again. This is separate from revoking the linked device on WhatsApp servers via **Linked devices** on your phone. Package removal does not automatically erase your user profile.
 
 ## Troubleshooting
 
 | Problem | What to try |
 | --- | --- |
 | Download is not available | Wait for a successful build, sign into GitHub, and select the correct artifact. |
-| No tray icon | Check that your Linux shell supports system tray/AppIndicators. Press Alt inside the app for the fallback menu. |
+| No tray icon | Check that your Linux shell supports system tray/AppIndicators. Press Ctrl+, inside the main window to access Settings. |
 | No desktop notifications | Check desktop permission and Do Not Disturb, then use the built-in test. |
 | Badge missing | Use the badge test; some Linux docks do not support numeric badges. |
-| Microphone/camera blocked | Enable the device via Settings → Permissions and reload. Check the OS device. |
+| Microphone/camera blocked | Enable the device via Settings → Calls and video and reload. Check the OS device. |
 | QR code reappears | Link the device again; verify that your profile was not cleared. |
 | AppImage does not open | Verify permissions and FUSE compatibility; use the native package if available. |
 
@@ -153,7 +153,7 @@ npm start
 npm run dist
 ```
 
-GitHub Actions builds x64 and ARM64 DEB, RPM and AppImage artifacts. Branch builds are preview artifacts. Pushing a matching version tag (for example `v0.2.1`) builds and publishes the packages to a versioned GitHub release within the existing repository visibility.
+GitHub Actions builds x64 and ARM64 DEB, RPM and AppImage artifacts. Branch builds are preview artifacts. Pushing a matching version tag (for example `v0.2.5`) builds and publishes the packages to a versioned GitHub release within the existing repository visibility.
 
 ### Security and privacy
 
@@ -167,9 +167,9 @@ Installation, login, reopening, notifications and taskbar badge have been user-t
 
 AWhatsapp is developed by **André Scheermeijer** and licensed under the [MIT License](LICENSE). Copyright © 2026 André Scheermeijer. WhatsApp Web and third-party components remain the property of their respective owners. See [Third-party notices](THIRD_PARTY_NOTICES.md), [Branding guidelines](TRADEMARKS.md), [Contributing](CONTRIBUTING.md) and [Security policy](SECURITY.md).
 
-## Extended desktop settings (0.2.1)
+## Extended desktop settings (0.2.2)
 
-Open **Tray → Settings → Open settings…** or press Ctrl+, in the main window to manage startup, notifications, permissions, zoom, spelling, privacy, PIN, downloads and update checking. Window size/position and zoom are saved locally; Wayland compositors may manage window positions themselves. The tray badge displays 1–9 or 9+; the compatible taskbar counter remains unchanged.
+Open **Tray → Settings** or press Ctrl+, in the main window to manage startup, notifications, permissions, zoom, spelling, privacy, PIN, downloads and update checking. Window size/position and zoom are saved locally; Wayland compositors may manage window positions themselves. The tray badge displays 1–9 or 9+; the compatible taskbar counter remains unchanged.
 
 - **Do not disturb:** disables new app fallback notifications and denies new web notification permission requests while enabled. Existing OS notifications and call sounds are not guaranteed to be suppressed; use the desktop’s Do Not Disturb for complete system muting.
 - **Privacy:** conceals the chat view while the window is unfocused; it is not encryption or protection against screenshots or other local programs.
@@ -181,3 +181,20 @@ Open **Tray → Settings → Open settings…** or press Ctrl+, in the main wind
 ### Notification activation
 
 Clicking a regular page-created WhatsApp Web notification, native test notification or fallback alert requests that AWhatsapp restore its window and come to the foreground. An enabled PIN lock still requires unlocking. The original notification and its web click handlers remain intact. Service-worker notifications are not intercepted, and Linux desktop/Wayland focus policies may limit raising a window.
+
+### Tray reopening and notification sound (0.2.2)
+
+- System light/dark theme remains automatic. Opening AWhatsapp from the tray explicitly restores its taskbar entry and refreshes the unread badge, subject to desktop window-manager support.
+- Configure message notification sounds within WhatsApp Web itself. AWhatsapp does not duplicate WhatsApp settings. Wrapper-generated test and extra unread alerts request silent desktop notifications; native WhatsApp notifications and call audio are left unchanged. Linux notification preferences remain authoritative.
+
+### Performance (0.2.4)
+
+- No periodic polling in the settings window; visible download progress is updated on changes and coalesced, with no scheduled notifications while the settings window is hidden.
+- Tray image/menu updates are deduplicated; unchanged window geometry is not written again. Completed download history is bounded and finished download listeners are released.
+- WhatsApp Web keeps running in the tray with standard Chromium background throttling. Notifications, badge and call handling are not intentionally suspended. Actual desktop CPU/RAM savings and calls still need desktop testing. See [performance comparison and test procedure](PERFORMANCE.md).
+
+### Stability (0.2.5)
+
+- Recognized transient main-page load failures are retried with bounded backoff. Offline and unsafe states defer recovery; certificates and unknown failures are not bypassed. A loaded WhatsApp page is not automatically reloaded merely because the system goes offline or wakes up.
+- Sleep pauses pending retry attempts; resume refreshes the unread badge and retries only a failed navigation. Wayland-aware activation avoids forcing X11 stacking and the app preserves the prior maximized state.
+- **Settings → Maintenance and help → Page status** reports page-load/recovery status, not the messaging-server connection. See [stability acceptance tests](STABILITY.md) and [Changelog](CHANGELOG.md). Desktop acceptance and real call tests remain open.
