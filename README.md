@@ -8,9 +8,9 @@
 
 **Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.9
 
-## Package repositories (in preparation)
+## Signed package repositories
 
-Independent signed APT and RPM repositories are being prepared for Linux package-manager updates. The current supported distribution channel remains [GitHub Releases](https://github.com/Andre21372/awhatsapp/releases/latest). See [package repository setup and status](packaging/REPOSITORIES.md).
+The [stable APT and RPM repositories](https://andre21372.github.io/awhatsapp/) publish official packages for AMD64 and ARM64. Add the relevant repository once to install and receive updates through your package manager. Follow the [installation and signing-key verification instructions](packaging/REPOSITORIES.md). [GitHub Releases](https://github.com/Andre21372/awhatsapp/releases/latest) remains available for direct downloads.
 
 ## Features
 
