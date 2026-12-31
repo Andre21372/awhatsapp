@@ -6,7 +6,7 @@
 
 **An unofficial WhatsApp Web desktop app for Linux.** AWhatsapp wraps the genuine [WhatsApp Web](https://web.whatsapp.com/) service in a dedicated Electron window with Linux desktop integration. It is not affiliated with WhatsApp or Meta.
 
-**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.6 (preview)
+**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.7 (preview)
 
 ## Features
 
@@ -35,7 +35,7 @@ Open a terminal in the folder containing the extracted files. Choose **one** pac
 ### Zorin OS, Ubuntu, Debian, Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.2.6_amd64.deb
+sudo apt install ./AWhatsapp_0.2.7_amd64.deb
 ```
 
 For ARM64 use the package ending in `_arm64.deb`. AWhatsapp appears in the application launcher; alternatively run `awhatsapp` without sudo.
@@ -199,6 +199,6 @@ Clicking a regular page-created WhatsApp Web notification, native test notificat
 - Sleep pauses pending retry attempts; resume refreshes the unread badge and retries only a failed navigation. Wayland-aware activation avoids forcing X11 stacking and the app preserves the prior maximized state.
 - **Settings → Maintenance and help → Page status** reports page-load/recovery status, not the messaging-server connection. See [stability acceptance tests](STABILITY.md) and [Changelog](CHANGELOG.md). Desktop acceptance and real call tests remain open.
 
-### Taskbar restoration (0.2.6 preview)
+### Taskbar restoration (0.2.7 preview)
 
-On X11, closing to the tray minimizes the existing managed window with the taskbar hint set, instead of hiding it. Reopening clears the hint before restoring the window. Wayland keeps the existing hide/show path. The exact timing and taskbar behavior depend on the desktop and require live acceptance.
+Close to tray actually hides the window on every desktop. On X11 the taskbar inclusion hint is applied before and after showing it. The 0.2.6 minimized-window approach was rejected after Zorin OS kept the taskbar icon visible. Exact icon timing is controlled by the desktop and requires live acceptance.

@@ -583,7 +583,7 @@ async function start() {
     persistGeometry();
     if (shouldHideOnClose(behavior, !!(tray && !tray.isDestroyed()), quitting, resetting)) {
       event.preventDefault();
-      hideWindowToTray(win, desktop);
+      hideWindowToTray(win);
     }
   });
   const wc = win.webContents;

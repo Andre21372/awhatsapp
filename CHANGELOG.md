@@ -1,8 +1,12 @@
 # Changelog
 
-Versions 0.2.2 through 0.2.6 are previews. Do not tag or publish a stable release until the tray menu and taskbar restoration have been accepted on the target desktop.
+Versions 0.2.2 through 0.2.7 are previews. Do not tag or publish a stable release until the tray menu and taskbar restoration have been accepted on the target desktop.
 
-## 0.2.6 — Taskbar preview
+## 0.2.7 — Taskbar preview
+- Restore actual close-to-tray hiding on all desktops; the minimized-window optimization in 0.2.6 left the taskbar icon visible on Zorin.
+- Reassert taskbar inclusion before and after remapping on X11. Desktop timing still needs live acceptance.
+
+## 0.2.6 — Taskbar preview (superseded)
 - On X11, close to tray by minimizing the same managed window with its taskbar entry suppressed; clear the hint before restoring.
 - Keep the existing Wayland hide/show path and fallback on native errors. No delay timers or new windows.
 - Menu and other behaviors from 0.2.5 remain unchanged. Actual desktop timing requires acceptance.

@@ -101,33 +101,33 @@ test('Wayland restore does not impose X11 stacking; taskbar and focus requests s
   assert.deepEqual(calls,['restore','maximize','show','taskbar','focus']);
 });
 
-test('X11 close to tray keeps the window managed and clears taskbar exclusion before restore', () => {
+test('close to tray truly hides the same window and never relies on minimization', () => {
   const {hideWindowToTray}=require('./notifications.cjs');
   const calls=[];
-  let minimized=false, visible=true;
   const win={
-    isDestroyed:()=>false,isVisible:()=>visible,isMinimized:()=>minimized,isMaximized:()=>false,
-    setSkipTaskbar:value=>calls.push('taskbar:'+value),
-    minimize:()=>{calls.push('minimize');minimized=true;visible=false;},
-    restore:()=>{calls.push('restore');minimized=false;visible=true;},
-    hide:()=>assert.fail('X11 window must stay managed'),show:()=>assert.fail('restore already made it visible'),
-    moveTop:()=>calls.push('top'),focus:()=>calls.push('focus')
+    isDestroyed:()=>false,hide:()=>calls.push('hide'),
+    minimize:()=>assert.fail('minimized windows may remain in the Zorin taskbar'),
+    setSkipTaskbar:()=>assert.fail('do not rely on an exclusion hint')
   };
-  assert.equal(hideWindowToTray(win,'x11'),true);
-  assert.equal(hideWindowToTray(win,'x11'),true);
-  assert.equal(restoreWindow(win,false,'x11'),true);
-  assert.deepEqual(calls,['taskbar:true','minimize','taskbar:true','taskbar:false','restore','top','focus']);
+  assert.equal(hideWindowToTray(win),true);
+  assert.deepEqual(calls,['hide']);
+  assert.equal(hideWindowToTray({isDestroyed:()=>true}),false);
+  assert.equal(hideWindowToTray(null),false);
 });
-test('native Wayland and unknown desktops keep hiding; X11 errors fall back',()=>{
+test('X11 repeated closing to tray and opening hides and reuses the same window',()=>{
   const {hideWindowToTray}=require('./notifications.cjs');
-  for(const desktop of ['wayland','unknown','x11']){
-    const calls=[];
-    const win={isDestroyed:()=>false,hide:()=>calls.push('hide'),
-      setSkipTaskbar:()=>{calls.push('hint');throw Error('unsupported');}};
-    assert.equal(hideWindowToTray(win,desktop),true);
-    assert.deepEqual(calls,desktop==='x11'?['hint','hide']:['hide']);
+  const calls=[];let visible=true;
+  const win={isDestroyed:()=>false,isVisible:()=>visible,isMinimized:()=>false,isMaximized:()=>false,
+    hide:()=>{calls.push('hide');visible=false;},show:()=>{calls.push('show');visible=true;},
+    setSkipTaskbar:value=>calls.push('hint:'+value),minimize:()=>assert.fail('must hide, not minimize'),
+    moveTop:()=>calls.push('top'),focus:()=>calls.push('focus')};
+  for(let i=0;i<5;i++){
+    assert.equal(hideWindowToTray(win),true);
+    assert.equal(visible,false);
+    assert.equal(restoreWindow(win,false,'x11'),true);
+    assert.equal(visible,true);
   }
-  assert.equal(hideWindowToTray({isDestroyed:()=>true},'x11'),false);
+  assert.deepEqual(calls,Array(5).fill(['hide','hint:false','show','hint:false','top','focus']).flat());
 });
 test('X11 restore of actually hidden window reasserts the taskbar hint after mapping',()=>{
   const calls=[];let visible=false;

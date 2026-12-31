@@ -1,4 +1,4 @@
-# Stability acceptance (0.2.5–0.2.6)
+# Stability acceptance (0.2.5–0.2.7)
 
 ## Automated behavior
 - A trusted top-level page-load failure with a recognized transient Chromium network error schedules a retry. The backoff is 2, 5, 10, 20, 30 and at most 60 seconds between actual attempts. Offline or temporarily unsafe conditions are rechecked every 15 seconds only while a failed navigation is pending.
@@ -30,3 +30,5 @@ Test the same preview build on GNOME (including Zorin OS), KDE Plasma, Cinnamon 
 | Open settings while recovery runs, minimize/restore settings | Status updates without polling, no private data is exposed, no update while hidden. |
 
 The tests use simulated network and compositor states; no linked WhatsApp session or real Linux GUI is available in the automated development environment. The wrapper does not inspect private WhatsApp APIs, and its audible/child-window/capture checks cannot prove the absence of every possible silent in-page call. Actual desktop and call behavior must be confirmed before a stable release.
+
+Zorin OS feedback: 0.2.5 tray and other initial checks appeared good, but the taskbar icon appeared after the window. 0.2.6 left the icon visible on close to tray. Retest both disappearance and reappearance using 0.2.7; do not treat either prior preview as accepted for taskbar behavior.

@@ -31,18 +31,11 @@ function notificationActivationAllowed(event, contents, trusted) {
   } catch { return false; }
 }
 
-// X11 can keep the same window registered with the window manager while it is
-// minimized. Mark it to be excluded from the taskbar before minimizing; avoid
-// withdrawing/remapping it. Native Wayland does not guarantee this hint.
-function hideWindowToTray(win, desktop = 'unknown') {
+// A minimized window can remain in the taskbar even with skipTaskbar on
+// GNOME/Zorin. Close-to-tray must truly hide the existing window on every
+// desktop; it is distinct from ordinary minimization.
+function hideWindowToTray(win) {
   if (!win || win.isDestroyed()) return false;
-  if (desktop === 'x11') {
-    try {
-      win.setSkipTaskbar(true);
-      if (!win.isMinimized()) win.minimize();
-      return true;
-    } catch { /* fall back to hiding when the native hint is unavailable */ }
-  }
   win.hide();
   return true;
 }
