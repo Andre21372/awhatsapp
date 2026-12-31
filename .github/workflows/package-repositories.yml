@@ -5,6 +5,9 @@ on:
       - '.github/workflows/package-repositories.yml'
       - 'scripts/*package-repositories.sh'
       - 'scripts/fetch-stable-packages.sh'
+      - 'scripts/build-appstream-catalog.sh'
+      - 'packaging/*.metainfo.xml'
+      - 'icon.png'
   workflow_dispatch:
   workflow_run:
     workflows: ['Linux packages']
@@ -24,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y apt-utils dpkg-dev rpm createrepo-c gnupg
+      - run: sudo apt-get update && sudo apt-get install -y apt-utils dpkg-dev rpm createrepo-c gnupg appstream libgdk-pixbuf2.0-bin
       - name: Fetch official stable release packages
         id: assets
         env:
@@ -54,6 +57,10 @@ jobs:
         run: |
           set -euo pipefail
           site="$RUNNER_TEMP/package-site"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$site" >/tmp/awhatsapp-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           for arch in amd64 arm64; do
             index="$site/apt/dists/stable/main/binary-$arch/Packages"
             grep -Fx 'Package: awhatsapp' "$index"
@@ -61,13 +68,30 @@ jobs:
             root=$(mktemp -d)
             mkdir -p "$root/lists/partial" "$root/cache/archives/partial"
             touch "$root/status"
-            printf 'deb [arch=%s signed-by=%s] file:%s/apt stable main\n' "$arch" "$site/keys/awhatsapp.gpg" "$site" > "$root/sources.list"
+            printf 'deb [arch=%s signed-by=%s] http://127.0.0.1:8765/apt stable main\n' "$arch" "$site/keys/awhatsapp.gpg" > "$root/sources.list"
             opts=(-o "Dir::Etc::sourcelist=$root/sources.list" -o Dir::Etc::sourceparts=-
               -o "Dir::State::lists=$root/lists" -o "Dir::State::status=$root/status"
-              -o "Dir::Cache=$root/cache" -o "APT::Architecture=$arch"
+              -o "Dir::Cache=$root/cache" -o "APT::Architecture=$arch" -o "Acquire::IndexTargets::deb::DEP-11::DefaultEnabled=true" -o "Acquire::IndexTargets::deb::DEP-11-icons::DefaultEnabled=true"
               -o "APT::Architectures::=$arch" -o "APT::Sandbox::User=$(id -un)" -o Debug::NoLocking=true)
             apt-get "${opts[@]}" update
             apt-cache "${opts[@]}" policy awhatsapp | grep -E 'Candidate: [0-9]+\.[0-9]+\.[0-9]+'
+            dep11="$site/apt/dists/stable/main/dep11/Components-$arch.yml.gz"
+            test -s "$dep11"
+            downloaded=$(find "$root/lists" -maxdepth 1 -name "*Components-$arch.yml.gz" -print -quit)
+            test -n "$downloaded" && test -s "$downloaded"
+            cmp <(gzip -dc "$downloaded") <(gzip -dc "$dep11")
+            test -n "$(find "$root/lists" -maxdepth 1 -name '*icons-64x64.tar.gz' -print -quit)"
+            appstreamcli convert --format=xml "$site/apt/dists/stable/main/dep11/Components-$arch.yml" "$root/catalog.xml"
+            appstreamcli validate --no-net "$root/catalog.xml"
+            grep -q '<pkgname>awhatsapp</pkgname>' "$root/catalog.xml"
+            grep -q '<launchable type="desktop-id">awhatsapp.desktop</launchable>' "$root/catalog.xml"
+            if [[ "$arch" == amd64 ]]; then
+              sudo mkdir -p /var/lib/swcatalog/yaml
+              sudo install -m 644 "$downloaded" /var/lib/swcatalog/yaml/awhatsapp-test.yml.gz
+              sudo appstreamcli refresh --source=os --force
+              appstreamcli search --cachepath "$root/appstream-cache" AWhatsapp | grep -F 'AWhatsapp'
+              appstreamcli get --cachepath "$root/appstream-cache" io.github.Andre21372.AWhatsapp | grep -F 'awhatsapp'
+            fi
             rm -rf "$root"
           done
           for arch in x86_64 aarch64; do
