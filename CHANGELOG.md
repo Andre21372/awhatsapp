@@ -1,6 +1,10 @@
 # Changelog
 
-Versions 0.2.2 through 0.2.8 are previews. Do not tag or publish a stable release until the tray menu and known taskbar limitation have been accepted on the target desktop.
+Versions 0.2.2 through 0.2.9 are previews. Do not tag or publish a stable release until the tray menu and known taskbar limitation have been accepted on the target desktop.
+
+## 0.2.9 — Tray appearance preview
+- Approved four-command layout: Show/Hide, Settings, About, Quit (last); native monochrome action glyphs in both system themes.
+- Rebuild menu on actual theme changes, cache native glyphs, keep text-only fallback. No new runtime dependencies or duplicate settings. Native desktop controls styling and placement.
 
 ## 0.2.8 — Tray preview
 - First tray command changes between Show AWhatsapp and Hide AWhatsapp based on the actual main-window visibility. The four-command structure and PIN lock remain unchanged.

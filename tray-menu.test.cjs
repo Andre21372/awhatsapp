@@ -6,42 +6,42 @@ const {translator} = require('./locale.cjs');
 const calls = [];
 const actions = Object.fromEntries(['open','hide','settings','quit','about'].map(x=>[x,()=>calls.push(x)]));
 
-test('tray contains only four direct commands with Info last; no settings submenu or toggles',()=>{
+test('tray contains only four direct commands with Stop last; no settings submenu or toggles',()=>{
   const menu = trayMenuTemplate(translator('nl'),{...actions,locked:false});
   assert.deepEqual(menu.filter(x=>x.type!=='separator').map(x=>x.label),[
-    'AWhatsapp weergeven','Instellingen','AWhatsapp afsluiten','Info over AWhatsapp'
+    'AWhatsapp weergeven','Instellingen','Over AWhatsapp','Stop'
   ]);
   assert.equal(menu.some(x=>x.submenu||x.type==='checkbox'),false);
   calls.length=0;
   menu.filter(x=>x.click).forEach(x=>x.click());
-  assert.deepEqual(calls,['open','settings','quit','about']);
+  assert.deepEqual(calls,['open','settings','about','quit']);
 });
 test('locked tray exposes only open/unlock and quit',()=>{
   const menu=trayMenuTemplate(translator('en'),{...actions,locked:true});
-  assert.deepEqual(menu.map(x=>x.label),['Open AWhatsapp','Quit AWhatsapp']);
+  assert.deepEqual(menu.map(x=>x.label),['Open AWhatsapp','Quit']);
 });
 test('tray strings continue following the supported system language',()=>{
   const menu=trayMenuTemplate(translator('de'),actions);
-  assert.deepEqual(menu.filter(x=>x.label).map(x=>x.label),['AWhatsapp anzeigen','Einstellungen','AWhatsapp beenden','Info zu AWhatsapp']);
+  assert.deepEqual(menu.filter(x=>x.label).map(x=>x.label),['AWhatsapp anzeigen','Einstellungen','Info zu AWhatsapp','Beenden']);
 });
 test('the menu helper is included in packaged application',()=>{
   assert.ok(require('./package.json').build.files.includes('tray-menu.cjs'));
 });
 
-test('all seven supported languages have exactly four translated commands, with Info last',()=>{
+test('all seven supported languages have exactly four translated commands, with Stop last',()=>{
   const expected={
-    nl:['AWhatsapp weergeven','Instellingen','AWhatsapp afsluiten','Info over AWhatsapp'],
-    en:['Show AWhatsapp','Settings','Quit AWhatsapp','About AWhatsapp'],
-    de:['AWhatsapp anzeigen','Einstellungen','AWhatsapp beenden','Info zu AWhatsapp'],
-    fr:['Afficher AWhatsapp','Paramètres','Quitter AWhatsapp','À propos d’AWhatsapp'],
-    es:['Mostrar AWhatsapp','Configuración','Salir de AWhatsapp','Acerca de AWhatsapp'],
-    it:['Mostra AWhatsapp','Impostazioni','Esci da AWhatsapp','Informazioni su AWhatsapp'],
-    pt:['Mostrar AWhatsapp','Configurações','Sair do AWhatsapp','Sobre AWhatsapp']
+    nl:['AWhatsapp weergeven','Instellingen','Over AWhatsapp','Stop'],
+    en:['Show AWhatsapp','Settings','About AWhatsapp','Quit'],
+    de:['AWhatsapp anzeigen','Einstellungen','Info zu AWhatsapp','Beenden'],
+    fr:['Afficher AWhatsapp','Paramètres','À propos d’AWhatsapp','Quitter'],
+    es:['Mostrar AWhatsapp','Configuración','Acerca de AWhatsapp','Salir'],
+    it:['Mostra AWhatsapp','Impostazioni','Informazioni su AWhatsapp','Esci'],
+    pt:['Mostrar AWhatsapp','Configurações','Sobre AWhatsapp','Sair']
   };
   for (const [lang,labels] of Object.entries(expected)) {
     const menu=trayMenuTemplate(translator(lang),actions);
     assert.deepEqual(menu.filter(x=>x.type!=='separator').map(x=>x.label),labels,lang);
-    assert.equal(menu.findLast(x=>x.label).click,actions.about);
+    assert.equal(menu.findLast(x=>x.label).click,actions.quit);
     assert.equal(menu.some(x=>x.submenu||x.type==='checkbox'),false);
   }
 });
@@ -93,4 +93,15 @@ test('visibility follows show, hide, minimize and restore events without polling
   assert.deepEqual(updates,[true,false,true,false]);
   assert.equal(windowShown(win),false);
   assert.equal(windowShown(null),false);
+});
+
+test('all four approved native menu glyphs follow the action and omit empty icons',()=>{
+  const icons={show:{name:'eye'},hide:{name:'eye-off'},settings:{name:'gear'},about:{name:'info'},quit:{name:'power'}};
+  for (const visible of [false,true]){
+    const menu=trayMenuTemplate(translator('nl'),{...actions,visible,iconFor:key=>icons[key]});
+    assert.deepEqual(menu.filter(x=>x.click).map(x=>x.icon),[icons[visible?'hide':'show'],icons.settings,icons.about,icons.quit]);
+    assert.deepEqual(menu.map(x=>x.type==='separator'?'separator':x.label),[
+      visible?'AWhatsapp verbergen':'AWhatsapp weergeven','Instellingen','separator','Over AWhatsapp','separator','Stop']);
+  }
+  assert.ok(trayMenuTemplate(translator('nl'),{...actions}).every(x=>!Object.hasOwn(x,'icon')));
 });

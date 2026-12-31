@@ -1,4 +1,4 @@
-# Stability acceptance (0.2.5–0.2.8)
+# Stability acceptance (0.2.5–0.2.9)
 
 ## Automated behavior
 - A trusted top-level page-load failure with a recognized transient Chromium network error schedules a retry. The backoff is 2, 5, 10, 20, 30 and at most 60 seconds between actual attempts. Offline or temporarily unsafe conditions are rechecked every 15 seconds only while a failed navigation is pending.
@@ -22,7 +22,7 @@ Test the same preview build on GNOME (including Zorin OS), KDE Plasma, Cinnamon 
 | Close to tray, open again, click a desktop notification | Same window restored; taskbar icon and badge are present where supported. On X11 the icon should disappear on close and reappear promptly on opening, without a second icon; repeat at least five times. |
 | Start minimized, including previously maximized window | Starts minimized; restoration retains intended window state. |
 | Switch theme | Existing light/dark tray behavior remains correct. |
-| Open the tray menu, in Dutch and other supported locales | Exactly Show or Hide (depending on actual window state), Settings, Quit, and About (last), no duplicate toggles or submenu. Info contains creator and version. |
+| Open the tray menu, in Dutch and other supported locales | Exactly Show or Hide (depending on actual window state), Settings, About, and Quit (last), no duplicate toggles or submenu. Info contains creator and version; glyphs are readable in light/dark themes where supported. |
 | Press Alt, Ctrl+, and standard editing shortcuts | No menu bar appears; Settings still opens, and copy/paste remain available. |
 | Active voice/video call, screen selection and large download | No automatic retry during known usage guards; effective audio/video and transfer remain functional. |
 | Incorrect certificate / blocked origin | No automatic retries or security bypass; trusted origin remains enforced. |

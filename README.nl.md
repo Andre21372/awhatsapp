@@ -6,7 +6,7 @@
 
 **Een onofficiële WhatsApp Web-desktopapp voor Linux.** AWhatsapp biedt de echte [WhatsApp Web](https://web.whatsapp.com/) in een eigen venster met integratie in het Linux-bureaublad. De app is niet verbonden aan WhatsApp of Meta.
 
-**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.8 (testversie)
+**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.9 (testversie)
 
 ## Functionaliteit
 
@@ -35,7 +35,7 @@ Open een terminal in de uitgepakte map. Kies één pakketformaat. Vervang zo nod
 ### Zorin OS, Ubuntu, Debian en Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.2.8_amd64.deb
+sudo apt install ./AWhatsapp_0.2.9_amd64.deb
 ```
 
 Voor ARM64 gebruik je het bestand dat eindigt op `_arm64.deb`. Start de app via het applicatiemenu of met `awhatsapp` (zonder sudo).
@@ -75,7 +75,7 @@ De app gebruikt een eigen profiel, onafhankelijk van je normale browser. De besc
 
 ## Systeemvak en instellingen
 
-Klik op het AWhatsapp-pictogram in het systeemvak van de taakbalk. Het menu bevat alleen **AWhatsapp weergeven** (verborgen/geminimaliseerd) of **AWhatsapp verbergen** (zichtbaar), **Instellingen**, **AWhatsapp afsluiten** en **Info over AWhatsapp**. Alle instellingen en onderhoudsacties (waaronder downloads, updates, opnieuw laden, aanmeldsessie wissen en hulp) staan in één instellingenvenster. Er is geen menubalk, ook niet bij het indrukken van Alt. Als het systeemvak niet beschikbaar is, open je Instellingen met **Ctrl+,** in het hoofdvenster.
+Klik op het AWhatsapp-pictogram in het systeemvak van de taakbalk. Het menu bevat alleen **AWhatsapp weergeven** (verborgen/geminimaliseerd) of **AWhatsapp verbergen** (zichtbaar), **Instellingen**, **Over AWhatsapp** en **Stop**. De vijf eigen pictogrammen volgen het lichte of donkere systeemthema. Het Linux-bureaublad bepaalt de uiteindelijke stijl en plaatsing van de pictogrammen. Alle instellingen en onderhoudsacties (waaronder downloads, updates, opnieuw laden, aanmeldsessie wissen en hulp) staan in één instellingenvenster. Er is geen menubalk, ook niet bij het indrukken van Alt. Als het systeemvak niet beschikbaar is, open je Instellingen met **Ctrl+,** in het hoofdvenster.
 
 | Instelling | Werking |
 | --- | --- |
@@ -83,7 +83,7 @@ Klik op het AWhatsapp-pictogram in het systeemvak van de taakbalk. Het menu beva
 | Geminimaliseerd starten | Het venster is bij starten geminimaliseerd. |
 | Sluiten naar systeemvak | Het venster verdwijnt, maar AWhatsapp blijft op de achtergrond actief. |
 
-De drie opties staan standaard uit, zijn onafhankelijk instelbaar en worden onthouden. Kies **AWhatsapp afsluiten** om het programma echt te beëindigen. Houd de AppImage bij automatisch starten op dezelfde locatie. Als jouw bureaublad het systeemvak niet ondersteunt, start AWhatsapp opnieuw om het bestaande venster terug te halen.
+De drie opties staan standaard uit, zijn onafhankelijk instelbaar en worden onthouden. Kies **Stop** om het programma echt te beëindigen. Houd de AppImage bij automatisch starten op dezelfde locatie. Als jouw bureaublad het systeemvak niet ondersteunt, start AWhatsapp opnieuw om het bestaande venster terug te halen.
 
 | Licht thema | Donker thema |
 | --- | --- |
@@ -112,7 +112,7 @@ De belmogelijkheden hangen af van WhatsApp Web, je account en de hardware. Scher
 1. Sluit AWhatsapp volledig af via het systeemvak.
 2. Download en pak een nieuwere geslaagde build uit.
 3. Installeer het nieuwe DEB- of RPM-pakket met dezelfde installatieopdracht. Vervang bij AppImage het oude bestand op dezelfde locatie.
-4. Open AWhatsapp en controleer bij **Info over AWhatsapp** het versienummer.
+4. Open AWhatsapp en controleer bij **Over AWhatsapp** het versienummer.
 
 Op Zorin OS kun je de geïnstalleerde versie ook controleren met:
 

@@ -6,7 +6,7 @@
 
 **An unofficial WhatsApp Web desktop app for Linux.** AWhatsapp wraps the genuine [WhatsApp Web](https://web.whatsapp.com/) service in a dedicated Electron window with Linux desktop integration. It is not affiliated with WhatsApp or Meta.
 
-**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.8 (preview)
+**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.9 (preview)
 
 ## Features
 
@@ -35,7 +35,7 @@ Open a terminal in the folder containing the extracted files. Choose **one** pac
 ### Zorin OS, Ubuntu, Debian, Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.2.8_amd64.deb
+sudo apt install ./AWhatsapp_0.2.9_amd64.deb
 ```
 
 For ARM64 use the package ending in `_arm64.deb`. AWhatsapp appears in the application launcher; alternatively run `awhatsapp` without sudo.
@@ -75,7 +75,7 @@ The app uses a separate persistent Electron profile. It does not import cookies 
 
 ## System tray and settings
 
-Click the AWhatsapp icon in the system tray (the notification area of the desktop panel). The context menu contains only **Show AWhatsapp** (hidden/minimized) or **Hide AWhatsapp** (visible), **Settings**, **Quit AWhatsapp** and **About AWhatsapp**. All configuration and maintenance actions (including downloads, updates, reload, session reset and help) are in the single Settings window. There is no application menu bar, including when pressing Alt. If the system tray is unavailable, use **Ctrl+,** in the main window to open Settings.
+Click the AWhatsapp icon in the system tray (the notification area of the desktop panel). The context menu contains only **Show AWhatsapp** (hidden/minimized) or **Hide AWhatsapp** (visible), **Settings**, **About AWhatsapp** and **Quit**. The five original glyphs (show, hide, settings, about, quit) follow the light/dark system theme. Native desktops control the actual menu appearance and icon placement. All configuration and maintenance actions (including downloads, updates, reload, session reset and help) are in the single Settings window. There is no application menu bar, including when pressing Alt. If the system tray is unavailable, use **Ctrl+,** in the main window to open Settings.
 
 | Setting | What it does |
 | --- | --- |
@@ -83,7 +83,7 @@ Click the AWhatsapp icon in the system tray (the notification area of the deskto
 | Start minimized | Start with the window minimized. |
 | Close to system tray | Hide the window when you close it, keeping WhatsApp active for notifications. |
 
-All three options are independently configurable and off by default. To exit completely, choose **Quit AWhatsapp**. For AppImage autostart, keep the executable at the same path. If your desktop lacks a visible tray, launch AWhatsapp again to restore the existing window; do not enable close-to-tray if you cannot reopen it reliably.
+All three options are independently configurable and off by default. To exit completely, choose **Quit**. For AppImage autostart, keep the executable at the same path. If your desktop lacks a visible tray, launch AWhatsapp again to restore the existing window; do not enable close-to-tray if you cannot reopen it reliably.
 
 The tray icon changes automatically according to the system's light/dark color preference. The normal green launcher icon stays unchanged.
 

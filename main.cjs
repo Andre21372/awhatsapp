@@ -9,6 +9,8 @@ const { preferences, visibleBounds, zoomValue, spellLanguages, makePin, verifyPi
 const { createRuntime } = require('./desktop-runtime.cjs');
 const { iconName, watchTrayTheme } = require('./tray-theme.cjs');
 const { trayMenuTemplate, windowShortcut, windowShown, watchWindowVisibility } = require('./tray-menu.cjs');
+const { createMenuIconProvider } = require('./tray-menu-icons.cjs');
+const trayMenuIcon=createMenuIconProvider(nativeImage);
 const { cachedEffect, trayImageKey, dismissTrackedNotice } = require('./performance.cjs');
 const { createRecovery, transientFailure, recoverableNavigation, desktopSession, canRecoverPage } = require('./recovery.cjs');
 const { unreadTransition, notificationActivationAllowed, restoreWindow, hideWindowToTray } = require('./notifications.cjs');
@@ -399,7 +401,7 @@ function createTray() {
   try {
     trayImageEffect.reset();trayTooltipEffect.reset();menuEffect.reset();
     tray = new Tray(trayImage(iconName(nativeTheme.shouldUseDarkColors)));
-    stopTrayTheme = watchTrayTheme(nativeTheme, () => refreshTrayBadge());
+    stopTrayTheme = watchTrayTheme(nativeTheme, () => {refreshTrayBadge();makeMenu();});
     tray.setToolTip('AWhatsapp');
     tray.on('click', showMain);
   } catch (error) {
@@ -491,12 +493,13 @@ function makeMenu() {
   const locked=!!runtime?.isLocked();
   const visible=!locked&&windowShown(win);
   const trayAvailable=!!(tray&&!tray.isDestroyed());
-  const key=language+':'+locked+':'+visible+':'+trayAvailable;
+  const dark=nativeTheme.shouldUseDarkColors;
+  const key=language+':'+locked+':'+visible+':'+trayAvailable+':'+dark;
   menuEffect.apply(key,()=>{
     if (trayAvailable) {
       tray.setContextMenu(Menu.buildFromTemplate(trayMenuTemplate(label, {
         locked, visible, open:showMain, hide:hideMainFromTray, settings:()=>runtime?.openPanel(),
-        quit:()=>app.quit(), about:showAbout
+        quit:()=>app.quit(), about:showAbout, iconFor:action=>trayMenuIcon(action,dark)
       })));
     }
   });

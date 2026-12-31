@@ -13,20 +13,24 @@ function watchWindowVisibility(win, refresh) {
   });
 }
 
-// The tray is a launcher, not a second settings interface. Keep Info last.
-function trayMenuTemplate(label, { locked, visible, open, hide, settings, quit, about }) {
-  const quitItem = { label: label('AWhatsapp afsluiten', 'Quit AWhatsapp'), click: quit };
-  if (locked) return [{ label: label('AWhatsapp openen', 'Open AWhatsapp'), click: open }, quitItem];
-  const toggleItem = visible
-    ? { label: label('AWhatsapp verbergen', 'Hide AWhatsapp'), click: hide }
-    : { label: label('AWhatsapp weergeven', 'Show AWhatsapp'), click: open };
+// Four direct commands. The native desktop controls icon placement and style.
+function trayMenuTemplate(label, { locked, visible, open, hide, settings, quit, about, iconFor=()=>undefined }) {
+  const item=(text,action,click)=>{
+    const icon=iconFor(action);
+    return {label:text,click,...(icon?{icon}:{})};
+  };
+  const quitItem=item(label('Stop','Quit'),'quit',quit);
+  if (locked) return [item(label('AWhatsapp openen','Open AWhatsapp'),'show',open),quitItem];
+  const toggleItem=visible
+    ? item(label('AWhatsapp verbergen','Hide AWhatsapp'),'hide',hide)
+    : item(label('AWhatsapp weergeven','Show AWhatsapp'),'show',open);
   return [
     toggleItem,
-    { label: label('Instellingen', 'Settings'), click: settings },
+    item(label('Instellingen','Settings'),'settings',settings),
     { type: 'separator' },
-    quitItem,
+    item(label('Over AWhatsapp','About AWhatsapp'),'about',about),
     { type: 'separator' },
-    { label: label('Info over AWhatsapp', 'About AWhatsapp'), click: about }
+    quitItem
   ];
 }
 // Only app-owned, window-local shortcuts. Leave editing and other keys to Chromium.
