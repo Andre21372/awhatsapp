@@ -11,7 +11,7 @@ const { iconName, watchTrayTheme } = require('./tray-theme.cjs');
 const { trayMenuTemplate, windowShortcut } = require('./tray-menu.cjs');
 const { cachedEffect, trayImageKey, dismissTrackedNotice } = require('./performance.cjs');
 const { createRecovery, transientFailure, recoverableNavigation, desktopSession, canRecoverPage } = require('./recovery.cjs');
-const { unreadTransition, notificationActivationAllowed, restoreWindow } = require('./notifications.cjs');
+const { unreadTransition, notificationActivationAllowed, restoreWindow, hideWindowToTray } = require('./notifications.cjs');
 const { HOME, isTrusted, isExternal, isPermissionAllowed, mediaCheckAllowed, canOpenChild, browserUserAgent } = require('./policy.cjs');
 
 app.setName('AWhatsapp');
@@ -583,7 +583,7 @@ async function start() {
     persistGeometry();
     if (shouldHideOnClose(behavior, !!(tray && !tray.isDestroyed()), quitting, resetting)) {
       event.preventDefault();
-      win.hide();
+      hideWindowToTray(win, desktop);
     }
   });
   const wc = win.webContents;

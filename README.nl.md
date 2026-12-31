@@ -6,7 +6,7 @@
 
 **Een onofficiële WhatsApp Web-desktopapp voor Linux.** AWhatsapp biedt de echte [WhatsApp Web](https://web.whatsapp.com/) in een eigen venster met integratie in het Linux-bureaublad. De app is niet verbonden aan WhatsApp of Meta.
 
-**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.5 (testversie)
+**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.6 (testversie)
 
 ## Functionaliteit
 
@@ -35,7 +35,7 @@ Open een terminal in de uitgepakte map. Kies één pakketformaat. Vervang zo nod
 ### Zorin OS, Ubuntu, Debian en Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.2.5_amd64.deb
+sudo apt install ./AWhatsapp_0.2.6_amd64.deb
 ```
 
 Voor ARM64 gebruik je het bestand dat eindigt op `_arm64.deb`. Start de app via het applicatiemenu of met `awhatsapp` (zonder sudo).
@@ -190,3 +190,7 @@ Een klik op een gewone WhatsApp Web-melding vanuit de pagina, testmelding of ext
 - Herkenbare tijdelijke netwerkfouten bij het laden van de hoofdpagina worden met oplopende wachttijd opnieuw geprobeerd. Offline of onveilige situaties stellen de poging uit; certificaatfouten en onbekende fouten worden niet omzeild. Een reeds geladen WhatsApp-pagina wordt niet automatisch herladen alleen omdat het systeem offline gaat of ontwaakt.
 - Slaapstand pauzeert geplande herstelpogingen; na ontwaken wordt de teller bijgewerkt en alleen een mislukte paginalading opnieuw geprobeerd. Wayland-activering vermijdt het afdwingen van X11-vensterstapeling en de eerder gemaximaliseerde vensterstatus blijft behouden.
 - **Instellingen → Onderhoud en hulp → Status van de pagina** toont de paginalaad- en herstelstatus, niet de verbinding met de berichtenservers. Zie [stabiliteitstests](STABILITY.md) en [Changelog](CHANGELOG.md). Praktijktests op de Linux-desktops en echte gesprekken staan nog open.
+
+### Taakbalkherstel (0.2.6 testversie)
+
+Op X11 blijft bij sluiten naar het systeemvak hetzelfde venster bij de vensterbeheerder geregistreerd. De taakbalkvermelding wordt onderdrukt en bij openen hersteld vóór het venster terugkomt. Wayland behoudt de bestaande verberg-/toonmethode. De precieze snelheid en werking hangen af van het bureaublad en moeten in de praktijk worden bevestigd.

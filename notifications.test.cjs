@@ -100,3 +100,40 @@ test('Wayland restore does not impose X11 stacking; taskbar and focus requests s
   assert.equal(restoreWindow(win,true,'wayland'),true);
   assert.deepEqual(calls,['restore','maximize','show','taskbar','focus']);
 });
+
+test('X11 close to tray keeps the window managed and clears taskbar exclusion before restore', () => {
+  const {hideWindowToTray}=require('./notifications.cjs');
+  const calls=[];
+  let minimized=false, visible=true;
+  const win={
+    isDestroyed:()=>false,isVisible:()=>visible,isMinimized:()=>minimized,isMaximized:()=>false,
+    setSkipTaskbar:value=>calls.push('taskbar:'+value),
+    minimize:()=>{calls.push('minimize');minimized=true;visible=false;},
+    restore:()=>{calls.push('restore');minimized=false;visible=true;},
+    hide:()=>assert.fail('X11 window must stay managed'),show:()=>assert.fail('restore already made it visible'),
+    moveTop:()=>calls.push('top'),focus:()=>calls.push('focus')
+  };
+  assert.equal(hideWindowToTray(win,'x11'),true);
+  assert.equal(hideWindowToTray(win,'x11'),true);
+  assert.equal(restoreWindow(win,false,'x11'),true);
+  assert.deepEqual(calls,['taskbar:true','minimize','taskbar:true','taskbar:false','restore','top','focus']);
+});
+test('native Wayland and unknown desktops keep hiding; X11 errors fall back',()=>{
+  const {hideWindowToTray}=require('./notifications.cjs');
+  for(const desktop of ['wayland','unknown','x11']){
+    const calls=[];
+    const win={isDestroyed:()=>false,hide:()=>calls.push('hide'),
+      setSkipTaskbar:()=>{calls.push('hint');throw Error('unsupported');}};
+    assert.equal(hideWindowToTray(win,desktop),true);
+    assert.deepEqual(calls,desktop==='x11'?['hint','hide']:['hide']);
+  }
+  assert.equal(hideWindowToTray({isDestroyed:()=>true},'x11'),false);
+});
+test('X11 restore of actually hidden window reasserts the taskbar hint after mapping',()=>{
+  const calls=[];let visible=false;
+  const win={isDestroyed:()=>false,isVisible:()=>visible,isMinimized:()=>false,isMaximized:()=>false,
+    show:()=>{calls.push('show');visible=true;},setSkipTaskbar:value=>calls.push('hint:'+value),
+    maximize:()=>calls.push('maximize'),moveTop:()=>calls.push('top'),focus:()=>calls.push('focus')};
+  assert.equal(restoreWindow(win,true,'x11'),true);
+  assert.deepEqual(calls,['hint:false','show','maximize','hint:false','top','focus']);
+});

@@ -6,7 +6,7 @@
 
 **An unofficial WhatsApp Web desktop app for Linux.** AWhatsapp wraps the genuine [WhatsApp Web](https://web.whatsapp.com/) service in a dedicated Electron window with Linux desktop integration. It is not affiliated with WhatsApp or Meta.
 
-**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.5 (preview)
+**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.6 (preview)
 
 ## Features
 
@@ -35,7 +35,7 @@ Open a terminal in the folder containing the extracted files. Choose **one** pac
 ### Zorin OS, Ubuntu, Debian, Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.2.5_amd64.deb
+sudo apt install ./AWhatsapp_0.2.6_amd64.deb
 ```
 
 For ARM64 use the package ending in `_arm64.deb`. AWhatsapp appears in the application launcher; alternatively run `awhatsapp` without sudo.
@@ -198,3 +198,7 @@ Clicking a regular page-created WhatsApp Web notification, native test notificat
 - Recognized transient main-page load failures are retried with bounded backoff. Offline and unsafe states defer recovery; certificates and unknown failures are not bypassed. A loaded WhatsApp page is not automatically reloaded merely because the system goes offline or wakes up.
 - Sleep pauses pending retry attempts; resume refreshes the unread badge and retries only a failed navigation. Wayland-aware activation avoids forcing X11 stacking and the app preserves the prior maximized state.
 - **Settings → Maintenance and help → Page status** reports page-load/recovery status, not the messaging-server connection. See [stability acceptance tests](STABILITY.md) and [Changelog](CHANGELOG.md). Desktop acceptance and real call tests remain open.
+
+### Taskbar restoration (0.2.6 preview)
+
+On X11, closing to the tray minimizes the existing managed window with the taskbar hint set, instead of hiding it. Reopening clears the hint before restoring the window. Wayland keeps the existing hide/show path. The exact timing and taskbar behavior depend on the desktop and require live acceptance.

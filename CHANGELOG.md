@@ -1,6 +1,11 @@
 # Changelog
 
-Versions 0.2.2 through 0.2.5 are previews. Do not tag or publish a stable release until the tray menu has been accepted on the target desktop.
+Versions 0.2.2 through 0.2.6 are previews. Do not tag or publish a stable release until the tray menu and taskbar restoration have been accepted on the target desktop.
+
+## 0.2.6 — Taskbar preview
+- On X11, close to tray by minimizing the same managed window with its taskbar entry suppressed; clear the hint before restoring.
+- Keep the existing Wayland hide/show path and fallback on native errors. No delay timers or new windows.
+- Menu and other behaviors from 0.2.5 remain unchanged. Actual desktop timing requires acceptance.
 
 ## 0.2.5 — Stability preview
 - Remove the application menu bar entirely (including Alt); keep the four tray commands and retain window-local shortcuts.
