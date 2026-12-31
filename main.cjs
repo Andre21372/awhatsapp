@@ -8,7 +8,7 @@ const { languageFor, translator } = require('./locale.cjs');
 const { preferences, visibleBounds, zoomValue, spellLanguages, makePin, verifyPin, validPin, pinGate, badgeBitmap } = require('./desktop.cjs');
 const { createRuntime } = require('./desktop-runtime.cjs');
 const { iconName, watchTrayTheme } = require('./tray-theme.cjs');
-const { trayMenuTemplate, windowShortcut } = require('./tray-menu.cjs');
+const { trayMenuTemplate, windowShortcut, windowShown, watchWindowVisibility } = require('./tray-menu.cjs');
 const { cachedEffect, trayImageKey, dismissTrackedNotice } = require('./performance.cjs');
 const { createRecovery, transientFailure, recoverableNavigation, desktopSession, canRecoverPage } = require('./recovery.cjs');
 const { unreadTransition, notificationActivationAllowed, restoreWindow, hideWindowToTray } = require('./notifications.cjs');
@@ -478,21 +478,27 @@ function installRecovery(wc){
   recovery.loading();
 }
 
+function hideMainFromTray() {
+  // A stale native menu must never hide an already hidden or locked window.
+  if (quitting || resetting || runtime?.isLocked() || !tray || tray.isDestroyed() || !windowShown(win)) return;
+  persistGeometry();
+  hideWindowToTray(win);
+}
+
 function makeMenu() {
   const language=languageFor(app.getPreferredSystemLanguages(),app.getLocale());
   const label=translator(language);
   const locked=!!runtime?.isLocked();
-  const key=language+':'+locked+':'+!!(tray&&!tray.isDestroyed());
+  const visible=!locked&&windowShown(win);
+  const trayAvailable=!!(tray&&!tray.isDestroyed());
+  const key=language+':'+locked+':'+visible+':'+trayAvailable;
   menuEffect.apply(key,()=>{
-  // No application menu bar (including Alt). The tray is the only menu.
-  Menu.setApplicationMenu(null);
-  if (win && !win.isDestroyed()) win.setMenu(null);
-  if (tray && !tray.isDestroyed()) {
-    tray.setContextMenu(Menu.buildFromTemplate(trayMenuTemplate(label, {
-      locked, open: showMain, settings:()=>runtime?.openPanel(),
-      quit:()=>app.quit(), about:showAbout
-    })));
-  }
+    if (trayAvailable) {
+      tray.setContextMenu(Menu.buildFromTemplate(trayMenuTemplate(label, {
+        locked, visible, open:showMain, hide:hideMainFromTray, settings:()=>runtime?.openPanel(),
+        quit:()=>app.quit(), about:showAbout
+      })));
+    }
   });
 }
 
@@ -565,6 +571,7 @@ async function start() {
     }
   });
   createTray();
+  watchWindowVisibility(win,makeMenu);
   if(behavior.pin)runtime.startLocked();
   else if (behavior.startMinimized) {
     // showInactive is not supported on native Wayland. Never force an X11 backend.

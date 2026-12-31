@@ -1,4 +1,4 @@
-# Stability acceptance (0.2.5–0.2.7)
+# Stability acceptance (0.2.5–0.2.8)
 
 ## Automated behavior
 - A trusted top-level page-load failure with a recognized transient Chromium network error schedules a retry. The backoff is 2, 5, 10, 20, 30 and at most 60 seconds between actual attempts. Offline or temporarily unsafe conditions are rechecked every 15 seconds only while a failed navigation is pending.
@@ -22,7 +22,7 @@ Test the same preview build on GNOME (including Zorin OS), KDE Plasma, Cinnamon 
 | Close to tray, open again, click a desktop notification | Same window restored; taskbar icon and badge are present where supported. On X11 the icon should disappear on close and reappear promptly on opening, without a second icon; repeat at least five times. |
 | Start minimized, including previously maximized window | Starts minimized; restoration retains intended window state. |
 | Switch theme | Existing light/dark tray behavior remains correct. |
-| Open the tray menu, in Dutch and other supported locales | Exactly Open, Settings, Quit, and About (last), no duplicate toggles or submenu. Info contains creator and version. |
+| Open the tray menu, in Dutch and other supported locales | Exactly Show or Hide (depending on actual window state), Settings, Quit, and About (last), no duplicate toggles or submenu. Info contains creator and version. |
 | Press Alt, Ctrl+, and standard editing shortcuts | No menu bar appears; Settings still opens, and copy/paste remain available. |
 | Active voice/video call, screen selection and large download | No automatic retry during known usage guards; effective audio/video and transfer remain functional. |
 | Incorrect certificate / blocked origin | No automatic retries or security bypass; trusted origin remains enforced. |
@@ -32,3 +32,5 @@ Test the same preview build on GNOME (including Zorin OS), KDE Plasma, Cinnamon 
 The tests use simulated network and compositor states; no linked WhatsApp session or real Linux GUI is available in the automated development environment. The wrapper does not inspect private WhatsApp APIs, and its audible/child-window/capture checks cannot prove the absence of every possible silent in-page call. Actual desktop and call behavior must be confirmed before a stable release.
 
 Zorin OS feedback: 0.2.5 tray and other initial checks appeared good, but the taskbar icon appeared after the window. 0.2.6 left the icon visible on close to tray. Retest both disappearance and reappearance using 0.2.7; do not treat either prior preview as accepted for taskbar behavior.
+
+0.2.7 live test: the icon was immediately visible on the first restore but delayed later; X11 reported a normal taskbar-eligible window. AMusic showed the same delay. The exact desktop/Electron cause is not established; no further taskbar workarounds in 0.2.8.

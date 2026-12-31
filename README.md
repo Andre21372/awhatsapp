@@ -6,7 +6,7 @@
 
 **An unofficial WhatsApp Web desktop app for Linux.** AWhatsapp wraps the genuine [WhatsApp Web](https://web.whatsapp.com/) service in a dedicated Electron window with Linux desktop integration. It is not affiliated with WhatsApp or Meta.
 
-**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.7 (preview)
+**Developer:** André Scheermeijer · **License:** MIT · **Version:** 0.2.8 (preview)
 
 ## Features
 
@@ -35,7 +35,7 @@ Open a terminal in the folder containing the extracted files. Choose **one** pac
 ### Zorin OS, Ubuntu, Debian, Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.2.7_amd64.deb
+sudo apt install ./AWhatsapp_0.2.8_amd64.deb
 ```
 
 For ARM64 use the package ending in `_arm64.deb`. AWhatsapp appears in the application launcher; alternatively run `awhatsapp` without sudo.
@@ -75,7 +75,7 @@ The app uses a separate persistent Electron profile. It does not import cookies 
 
 ## System tray and settings
 
-Click the AWhatsapp icon in the system tray (the notification area of the desktop panel). The context menu contains only **Open AWhatsapp**, **Settings**, **Quit AWhatsapp** and **About AWhatsapp**. All configuration and maintenance actions (including downloads, updates, reload, session reset and help) are in the single Settings window. There is no application menu bar, including when pressing Alt. If the system tray is unavailable, use **Ctrl+,** in the main window to open Settings.
+Click the AWhatsapp icon in the system tray (the notification area of the desktop panel). The context menu contains only **Show AWhatsapp** (hidden/minimized) or **Hide AWhatsapp** (visible), **Settings**, **Quit AWhatsapp** and **About AWhatsapp**. All configuration and maintenance actions (including downloads, updates, reload, session reset and help) are in the single Settings window. There is no application menu bar, including when pressing Alt. If the system tray is unavailable, use **Ctrl+,** in the main window to open Settings.
 
 | Setting | What it does |
 | --- | --- |
@@ -202,3 +202,7 @@ Clicking a regular page-created WhatsApp Web notification, native test notificat
 ### Taskbar restoration (0.2.7 preview)
 
 Close to tray actually hides the window on every desktop. On X11 the taskbar inclusion hint is applied before and after showing it. The 0.2.6 minimized-window approach was rejected after Zorin OS kept the taskbar icon visible. Exact icon timing is controlled by the desktop and requires live acceptance.
+
+The tray visibility command affects the main window only and does not quit the app. It works independently of the automatic close-to-tray preference. The PIN-locked menu retains only Open and Quit.
+
+Known Zorin OS limitation: the taskbar icon can appear later than the restored window. The same behavior was observed in AMusic; the exact shared Electron/desktop cause is not confirmed.

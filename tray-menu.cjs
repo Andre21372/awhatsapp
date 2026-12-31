@@ -1,12 +1,27 @@
 'use strict';
 
+// A minimized window needs restoring just like one hidden in the tray.
+function windowShown(win) {
+  return !!win && !win.isDestroyed() && win.isVisible() && !win.isMinimized();
+}
+
+// React to native window state changes rather than polling.
+function watchWindowVisibility(win, refresh) {
+  for (const event of ['show','hide','minimize','restore']) win.on(event, refresh);
+  win.once('closed',()=>{
+    for (const event of ['show','hide','minimize','restore']) win.removeListener(event, refresh);
+  });
+}
+
 // The tray is a launcher, not a second settings interface. Keep Info last.
-function trayMenuTemplate(label, { locked, open, settings, quit, about }) {
-  const openItem = { label: label('AWhatsapp openen', 'Open AWhatsapp'), click: open };
+function trayMenuTemplate(label, { locked, visible, open, hide, settings, quit, about }) {
   const quitItem = { label: label('AWhatsapp afsluiten', 'Quit AWhatsapp'), click: quit };
-  if (locked) return [openItem, quitItem];
+  if (locked) return [{ label: label('AWhatsapp openen', 'Open AWhatsapp'), click: open }, quitItem];
+  const toggleItem = visible
+    ? { label: label('AWhatsapp verbergen', 'Hide AWhatsapp'), click: hide }
+    : { label: label('AWhatsapp weergeven', 'Show AWhatsapp'), click: open };
   return [
-    openItem,
+    toggleItem,
     { label: label('Instellingen', 'Settings'), click: settings },
     { type: 'separator' },
     quitItem,
@@ -25,4 +40,4 @@ function windowShortcut(input, locked = false) {
   const shortcuts = { ',': 'settings', r: 'reload', '0': 'zoomReset', '-': 'zoomOut', q: 'quit' };
   return Object.hasOwn(shortcuts, key) ? shortcuts[key] : null;
 }
-module.exports = { trayMenuTemplate, windowShortcut };
+module.exports = { trayMenuTemplate, windowShortcut, windowShown, watchWindowVisibility };

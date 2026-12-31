@@ -1,6 +1,10 @@
 # Changelog
 
-Versions 0.2.2 through 0.2.7 are previews. Do not tag or publish a stable release until the tray menu and taskbar restoration have been accepted on the target desktop.
+Versions 0.2.2 through 0.2.8 are previews. Do not tag or publish a stable release until the tray menu and known taskbar limitation have been accepted on the target desktop.
+
+## 0.2.8 — Tray preview
+- First tray command changes between Show AWhatsapp and Hide AWhatsapp based on the actual main-window visibility. The four-command structure and PIN lock remain unchanged.
+- Event-driven updates for show/hide/minimize/restore; seven localized labels, no duplicate toggles or polling.
 
 ## 0.2.7 — Taskbar preview
 - Restore actual close-to-tray hiding on all desktops; the minimized-window optimization in 0.2.6 left the taskbar icon visible on Zorin.

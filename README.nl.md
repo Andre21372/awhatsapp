@@ -6,7 +6,7 @@
 
 **Een onofficiële WhatsApp Web-desktopapp voor Linux.** AWhatsapp biedt de echte [WhatsApp Web](https://web.whatsapp.com/) in een eigen venster met integratie in het Linux-bureaublad. De app is niet verbonden aan WhatsApp of Meta.
 
-**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.7 (testversie)
+**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.8 (testversie)
 
 ## Functionaliteit
 
@@ -35,7 +35,7 @@ Open een terminal in de uitgepakte map. Kies één pakketformaat. Vervang zo nod
 ### Zorin OS, Ubuntu, Debian en Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.2.7_amd64.deb
+sudo apt install ./AWhatsapp_0.2.8_amd64.deb
 ```
 
 Voor ARM64 gebruik je het bestand dat eindigt op `_arm64.deb`. Start de app via het applicatiemenu of met `awhatsapp` (zonder sudo).
@@ -75,7 +75,7 @@ De app gebruikt een eigen profiel, onafhankelijk van je normale browser. De besc
 
 ## Systeemvak en instellingen
 
-Klik op het AWhatsapp-pictogram in het systeemvak van de taakbalk. Het menu bevat alleen **AWhatsapp openen**, **Instellingen**, **AWhatsapp afsluiten** en **Info over AWhatsapp**. Alle instellingen en onderhoudsacties (waaronder downloads, updates, opnieuw laden, aanmeldsessie wissen en hulp) staan in één instellingenvenster. Er is geen menubalk, ook niet bij het indrukken van Alt. Als het systeemvak niet beschikbaar is, open je Instellingen met **Ctrl+,** in het hoofdvenster.
+Klik op het AWhatsapp-pictogram in het systeemvak van de taakbalk. Het menu bevat alleen **AWhatsapp weergeven** (verborgen/geminimaliseerd) of **AWhatsapp verbergen** (zichtbaar), **Instellingen**, **AWhatsapp afsluiten** en **Info over AWhatsapp**. Alle instellingen en onderhoudsacties (waaronder downloads, updates, opnieuw laden, aanmeldsessie wissen en hulp) staan in één instellingenvenster. Er is geen menubalk, ook niet bij het indrukken van Alt. Als het systeemvak niet beschikbaar is, open je Instellingen met **Ctrl+,** in het hoofdvenster.
 
 | Instelling | Werking |
 | --- | --- |
@@ -194,3 +194,7 @@ Een klik op een gewone WhatsApp Web-melding vanuit de pagina, testmelding of ext
 ### Taakbalkherstel (0.2.7 testversie)
 
 Sluiten naar het systeemvak verbergt het venster daadwerkelijk op alle bureaubladen. Op X11 wordt de taakbalkvermelding vóór en na het tonen aangevraagd. De minimalisatie-aanpak van 0.2.6 is teruggedraaid omdat Zorin OS het pictogram zichtbaar liet. De precieze snelheid hangt af van het bureaublad en moet in de praktijk worden bevestigd.
+
+De weergeven/verbergen-optie werkt alleen op het hoofdvenster en beëindigt de app niet. Dit is onafhankelijk van de instelling Sluiten naar systeemvak. Bij pincodevergrendeling blijven alleen Openen en Afsluiten beschikbaar.
+
+Bekende beperking op Zorin OS: het taakbalkpictogram kan later verschijnen dan het hoofdvenster. Dit gedrag is ook waargenomen in AMusic; de precieze gemeenschappelijke Electron-/bureaubladoorzaak is niet vastgesteld.
