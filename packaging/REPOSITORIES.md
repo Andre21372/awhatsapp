@@ -1,10 +1,10 @@
 # Stable Linux package repositories
 
-The APT and RPM repositories are designed to be published via GitHub Pages from the latest non-draft, non-prerelease GitHub Release. They are separate from Flathub or the distribution's official package collections. The workflow preserves the existing release assets, checks the original hashes and package identities, signs APT metadata, and signs the copied RPMs and RPM metadata. A temporary repository signing key is used only for pull-request tests and is never deployed. The stable channel publishes the latest stable version only (not the older release history). The original GitHub release downloads remain available.
+The APT and RPM repositories are published via GitHub Pages from the latest non-draft, non-prerelease GitHub Release. They are separate from Flathub or the distribution's official package collections. The workflow preserves the existing release assets, checks the original hashes and package identities, signs APT metadata, and signs the copied RPMs and RPM metadata. A temporary repository signing key is used only for pull-request tests and is never deployed. The stable channel publishes the latest stable version only (not the older release history). The original GitHub release downloads remain available.
 
 ## Maintainer: one-time signing setup
 
-Use a dedicated OpenPGP signing key, never your personal signing key. Generate it locally in an isolated `GNUPGHOME`, keep a secure, offline backup and revocation certificate, and use authenticated GitHub CLI access to set the Actions secret `REPO_SIGNING_KEY` from its armored secret export without printing it. Set the Actions variable `REPO_SIGNING_FINGERPRINT` to the 40-character uppercase fingerprint. Publish the fingerprint here separately before asking anyone to trust the signing key. Do not commit the secret key or expose it in logs. Restrict changes to main and the deployment environment to trusted maintainers. If a signing key is compromised, stop publishing, revoke it, notify users and rotate via a separately authenticated channel.
+Use a dedicated OpenPGP signing key, never your personal signing key. Generate it locally in an isolated `GNUPGHOME`, keep a secure, offline backup and revocation certificate, and use authenticated GitHub CLI access to set the Actions secret `REPO_SIGNING_KEY` from its armored secret export without printing it. Set the Actions variable `REPO_SIGNING_FINGERPRINT` to the 40-character uppercase fingerprint. Publish a new fingerprint in `packaging/repository-key.fingerprint` before any key rotation. Do not commit the secret key or expose it in logs. Restrict changes to main and the deployment environment to trusted maintainers. If a signing key is compromised, stop publishing, revoke it, notify users and rotate via a separately authenticated channel.
 
 The repository owner can run `bash scripts/setup-repository-signing.sh` after reviewing the script and authenticating the official GitHub CLI (`gh auth login --hostname github.com`). It creates or reuses only a dedicated key in a private local directory, asks before uploading it to Actions secrets, and prints only the public fingerprint.
 
@@ -12,11 +12,13 @@ In repository Settings → Pages, select GitHub Actions as the publishing source
 
 ## Installation status
 
-Do not use the URLs below until a successful production deployment has been independently verified and the public key fingerprint has been published separately. Current direct downloads: <https://github.com/Andre21372/awhatsapp/releases/latest>.
+The stable repository is live: <https://andre21372.github.io/awhatsapp/>. The first production deployment on 31 December 2026 published 0.2.9 for amd64/arm64 and x86_64/aarch64. The public APT index and both RPM metadata signatures were verified using the published key. Individual RPM signatures and isolated APT package discovery were verified in CI. Full installation/upgrade testing on each physical distribution remains pending. Direct downloads: <https://github.com/Andre21372/awhatsapp/releases/latest>.
+
+**Trusted signing fingerprint:** `5D483F6F8E0B27414CDD93F3DD4C6CF6C7B293F4` ([separate fingerprint file](repository-key.fingerprint)).
 
 ### Debian, Ubuntu, Mint, Zorin OS
 
-Once deployment and fingerprint publication are confirmed, download the public ASCII key from `https://andre21372.github.io/awhatsapp/keys/awhatsapp.asc`. Verify its full fingerprint using `gpg --show-keys --with-fingerprint awhatsapp.asc` against the separately published fingerprint. Install the key as `/etc/apt/keyrings/awhatsapp.asc` (mode 0644). Create `/etc/apt/sources.list.d/awhatsapp.sources` with:
+Download the public ASCII key from `https://andre21372.github.io/awhatsapp/keys/awhatsapp.asc`. Verify its full fingerprint using `gpg --show-keys --with-fingerprint awhatsapp.asc` against the separately published fingerprint. Install the key as `/etc/apt/keyrings/awhatsapp.asc` (mode 0644). Create `/etc/apt/sources.list.d/awhatsapp.sources` with:
 
 ```text
 Types: deb
@@ -35,4 +37,4 @@ After verifying the signing fingerprint, download the `awhatsapp.repo` file from
 
 ## Notes
 
-The signing key only authenticates packages from this project, not from WhatsApp or Meta. APT authenticates repository metadata and the hashes in its package indices; the original direct DEB downloads are not individually OpenPGP-signed. The RPM repository contains signed copies, so their hashes differ from the original release assets. The two architectures are built on GitHub Actions; installation and upgrades on each supported distribution require practical validation.
+The signing key only authenticates packages from this project, not from WhatsApp or Meta. APT authenticates repository metadata and the hashes in its package indices; the original direct DEB downloads are not individually OpenPGP-signed. The RPM repository contains signed copies, so their hashes differ from the original release assets. The two architectures are built on GitHub Actions; installation and upgrades on each supported distribution require practical validation. Adding a repository enables package-manager discovery and updates, but does not guarantee visibility in every graphical software centre; AppStream catalogue integration is separate.
