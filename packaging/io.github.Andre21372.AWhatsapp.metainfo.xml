@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Andre21372.AWhatsapp</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>AWhatsapp</name>
+  <summary>Unofficial WhatsApp Web desktop app for Linux</summary>
+  <summary xml:lang="nl">Onofficiële WhatsApp Web-desktopapp voor Linux</summary>
+  <developer id="io.github.andre21372">
+    <name>André Scheermeijer</name>
+  </developer>
+  <description>
+    <p>AWhatsapp provides a dedicated desktop window for WhatsApp Web, with Linux system tray integration, desktop notifications and a persistent login session. It includes local controls for startup, window behavior, notifications, privacy and downloads.</p>
+    <p>AWhatsapp is an independent project. It is not affiliated with WhatsApp or Meta. A WhatsApp account and internet connection are required.</p>
+    <p xml:lang="nl">AWhatsapp biedt WhatsApp Web in een eigen venster met een systeemvakpictogram, desktopmeldingen en een blijvende aanmeldsessie. De app bevat lokale instellingen voor opstarten, venstergedrag, meldingen, privacy en downloads.</p>
+    <p xml:lang="nl">AWhatsapp is een onafhankelijk project en is niet verbonden aan WhatsApp of Meta. Een WhatsApp-account en internetverbinding zijn vereist.</p>
+  </description>
+  <launchable type="desktop-id">awhatsapp.desktop</launchable>
+  <categories><category>Network</category><category>InstantMessaging</category></categories>
+  <keywords><keyword>WhatsApp</keyword><keyword>chat</keyword><keyword>messaging</keyword><keyword xml:lang="nl">berichten</keyword></keywords>
+  <url type="homepage">https://github.com/Andre21372/awhatsapp</url>
+  <url type="bugtracker">https://github.com/Andre21372/awhatsapp/issues</url>
+  <url type="help">https://github.com/Andre21372/awhatsapp/blob/main/README.md</url>
+  <content_rating type="oars-1.1"><content_attribute id="social-chat">intense</content_attribute><content_attribute id="social-audio">intense</content_attribute><content_attribute id="social-contacts">intense</content_attribute><content_attribute id="social-info">intense</content_attribute></content_rating>
+</component>

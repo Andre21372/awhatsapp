@@ -3,6 +3,7 @@
 set -euo pipefail
 umask 022
 [[ $# == 4 ]] || { echo 'Usage: build-package-repositories.sh VERSION ASSET_DIR OUTPUT_DIR FINGERPRINT' >&2; exit 2; }
+scriptdir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 version=$1
 assets=$(realpath "$2")
 output=$(realpath -m "$3")
@@ -52,6 +53,7 @@ done
     dpkg-scanpackages --arch "$arch" pool /dev/null > "$dir/Packages"
     gzip -n -9 -c "$dir/Packages" > "$dir/Packages.gz"
   done
+  bash "$scriptdir/build-appstream-catalog.sh" "$version" "$(cat "$assets/release-date.txt")" "$output/apt"
   printf "Valid-Until: %s\n" "$(date -Ru -d '+30 days')" > Release.tmp
   apt-ftparchive -o APT::FTPArchive::Release::Origin=AWhatsapp \
     -o APT::FTPArchive::Release::Label=AWhatsapp \
