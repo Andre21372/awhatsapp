@@ -8,9 +8,9 @@
 
 **Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.9
 
-## Eigen softwarebronnen (in voorbereiding)
+## Eigen ondertekende softwarebronnen
 
-Ondertekende APT- en RPM-softwarebronnen worden voorbereid voor updates via Linux-pakketbeheerders. De huidige distributieroute blijft [GitHub Releases](https://github.com/Andre21372/awhatsapp/releases/latest). Zie [installatie en status van de softwarebronnen](packaging/REPOSITORIES.md).
+De [stabiele APT- en RPM-softwarebronnen](https://andre21372.github.io/awhatsapp/) bieden officiële pakketten voor AMD64 en ARM64. Voeg de betreffende bron eenmalig toe om AWhatsapp via je pakketbeheerder te installeren en bij te werken. Volg de [installatie-instructies en controle van de ondertekeningssleutel](packaging/REPOSITORIES.md). [GitHub Releases](https://github.com/Andre21372/awhatsapp/releases/latest) blijft beschikbaar voor directe downloads.
 
 ## Functionaliteit
 
