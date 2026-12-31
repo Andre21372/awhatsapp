@@ -5,6 +5,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { safeFilename, releaseResult, pinGate } = require('./desktop.cjs');
+const { coalescedPublisher, trimDownloadHistory }=require('./performance.cjs');
 const RELEASES='https://github.com/Andre21372/awhatsapp/releases';
 const ACTIONS='https://github.com/Andre21372/awhatsapp/actions/workflows/build.yml';
 const RELEASE_API='https://api.github.com/repos/Andre21372/awhatsapp/releases/latest';
@@ -12,13 +13,27 @@ const panelFile=path.join(__dirname,'panel.html'), panelURL=pathToFileURL(panelF
 
 function createRuntime(hooks){
   let panel, mode, section, downloads=[], updateBusy=false, sequence=0;
-  let locked=false;
+  let locked=false, downloadRevision=0, sharingRequests=0,connectionState='idle',lastConnectionSent;
   const gate=pinGate();
   const t=(n,e)=>hooks.language()==='nl'?n:e;
   const reply=(ok,message='')=>({ok,message});
   const state=()=>hooks.state();
   const isLocked=()=>locked;
-  function closePanel(){if(panel&&!panel.isDestroyed())panel.destroy();panel=null;}
+  const panelVisible=()=>{try{return !!panel&&!panel.isDestroyed()&&!locked&&mode==='settings'&&
+    panel.isVisible()&&!panel.isMinimized()&&panel.webContents.mainFrame.url===panelURL;}catch{return false;}};
+  function notifyConnection(value=connectionState){
+    connectionState=value;
+    if(panelVisible()&&lastConnectionSent!==value)try{
+      panel.webContents.send('awhatsapp:connection-changed',value);lastConnectionSent=value;
+    }catch{}
+  }
+  const downloadsPublisher=coalescedPublisher({
+    delay:1200, // At most the former polling frequency during active transfers.
+    canSend:panelVisible,
+    send:()=>panel.webContents.send('awhatsapp:downloads-changed',{revision:downloadRevision,downloads:downloadSnapshot()})
+  });
+  function downloadsChanged(){downloadRevision++;downloadsPublisher.mark();}
+  function closePanel(){downloadsPublisher.cancel();if(panel&&!panel.isDestroyed())panel.destroy();panel=null;}
   function lock(){
     if(!state().pin || locked)return;
     if(!hooks.canLock()){dialog.showMessageBox({type:'info',message:t('Beëindig eerst het actieve gesprek.','End the active call before locking.')});return;}
@@ -32,12 +47,12 @@ function createRuntime(hooks){
       if(mode===requested){if(panel.isMinimized())panel.restore();panel.show();panel.focus();return;}
       closePanel();
     }
-    mode=requested;section=requestedSection;
+    mode=requested;section=requestedSection;lastConnectionSent=undefined;
     panel=new BrowserWindow({title:requested==='lock'?'AWhatsapp':t('AWhatsapp – Instellingen','AWhatsapp – Settings'),
       width:requested==='lock'?420:660,height:requested==='lock'?330:810,
       minWidth:340,minHeight:requested==='lock'?280:460,show:false,autoHideMenuBar:true,icon:hooks.icon,
       webPreferences:{preload:path.join(__dirname,'panel-preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,
-        webSecurity:true,webviewTag:false,allowRunningInsecureContent:false}});
+        webSecurity:true,backgroundThrottling:true,webviewTag:false,allowRunningInsecureContent:false}});
     const current=panel;
     current.setMenu(null);
     current.webContents.setWindowOpenHandler(()=>({action:'deny'}));
@@ -45,7 +60,10 @@ function createRuntime(hooks){
     current.webContents.on('will-redirect',e=>e.preventDefault());
     current.webContents.on('will-attach-webview',e=>e.preventDefault());
     current.once('ready-to-show',()=>{if(!current.isDestroyed())current.show();});
-    current.on('closed',()=>{if(panel===current)panel=null;});
+    // No periodic settings IPC: push only download changes to the visible local panel.
+    for(const event of ['show','restore','focus'])current.on(event,()=>{if(panel===current){downloadsPublisher.flush();notifyConnection();}});
+    for(const event of ['hide','minimize'])current.on(event,()=>{if(panel===current)downloadsPublisher.cancel();});
+    current.on('closed',()=>{if(panel===current){downloadsPublisher.cancel();panel=null;}});
     current.loadFile(panelFile).catch(()=>{if(!current.isDestroyed())current.destroy();});
   }
   function authorized(event){
@@ -62,7 +80,7 @@ function createRuntime(hooks){
     return {mode:'settings',section,language:hooks.language(),version:app.getVersion(),
       startMinimized:p.startMinimized,closeToTray:p.closeToTray,dnd:p.dnd,privacy:p.privacy,
       spellcheck:p.spellcheck,zoom:p.zoom,downloadDir:p.downloadDir,checkUpdates:p.checkUpdates,
-      pinEnabled:!!p.pin,downloads:downloadSnapshot(),...hooks.panelState()};
+      pinEnabled:!!p.pin,downloadRevision,downloads:downloadSnapshot(),...hooks.panelState(),connection:connectionState};
   }
   async function checkUpdate(interactive=false){
     if(updateBusy)return reply(false,t('Controle loopt al.','Already checking.'));
@@ -109,10 +127,13 @@ function createRuntime(hooks){
       case 'clearDir': return hooks.set({key:'downloadDir',value:''});
       case 'pin': return hooks.setPin(value);
       case 'lock': lock();return reply(true);
-      case 'testNotice': if(state().dnd)return reply(false,t('Niet storen is ingeschakeld.','Do not disturb is enabled.'));hooks.testNotice();return reply(true);
+      case 'testNotice': if(state().dnd)return reply(false,t('Niet storen is ingeschakeld.','Do not disturb is enabled.'));return reply(hooks.testNotice(panel)!==false);
       case 'testBadge': hooks.testBadge();return reply(true);
       case 'deviceTest': return hooks.deviceTest();
-      case 'clearDownloads': downloads=downloads.filter(d=>!!d.item);return reply(true);
+      case 'reload': return hooks.reload();
+      case 'resetSession': return hooks.resetSession(panel,()=>authorized(event)&&!locked);
+      case 'help': hooks.help();return reply(true);
+      case 'clearDownloads': downloads=downloads.filter(d=>!!d.item);downloadsChanged();return reply(true);
       case 'cancelDownload': {const d=downloads.find(d=>d.id===value&&d.item);d?.item.cancel();return reply(!!d);}
       case 'reveal': {const d=downloads.find(d=>d.id===value&&d.state==='completed');if(d&&d.file&&fs.existsSync(d.file)){shell.showItemInFolder(d.file);return reply(true);}return reply(false,t('Bestand niet gevonden.','File not found.'));}
       case 'checkUpdate': return checkUpdate(true);
@@ -129,13 +150,24 @@ function createRuntime(hooks){
     if(suggested && fs.existsSync(suggested))item.setSaveDialogOptions({defaultPath:path.join(suggested,safeFilename(item.getFilename()))});
     const d={id:++sequence,name:safeFilename(item.getFilename()),state:'progressing',received:0,total:item.getTotalBytes(),item};
     downloads.unshift(d);
-    if(downloads.length>100)downloads=downloads.filter((r,i)=>i<100||r.item);
-    item.on('updated',(_ev,status)=>{d.state=status;d.received=item.getReceivedBytes();d.total=item.getTotalBytes();});
-    item.once('done',(_ev,status)=>{d.state=status;d.received=item.getReceivedBytes();d.total=item.getTotalBytes();d.file=item.getSavePath();if(d.file)d.name=path.basename(d.file);delete d.item;});
+    downloads=trimDownloadHistory(downloads);
+    const onUpdated=(_ev,status)=>{
+      const received=item.getReceivedBytes(),total=item.getTotalBytes();
+      if(d.state===status&&d.received===received&&d.total===total)return;
+      d.state=status;d.received=received;d.total=total;downloadsChanged();
+    };
+    item.on('updated',onUpdated);
+    item.once('done',(_ev,status)=>{
+      item.removeListener('updated',onUpdated);
+      d.state=status;d.received=item.getReceivedBytes();d.total=item.getTotalBytes();
+      d.file=item.getSavePath();if(d.file)d.name=path.basename(d.file);
+      delete d.item;downloads=trimDownloadHistory(downloads);downloadsChanged();
+    });
+    downloadsChanged();
   }
   async function share(request,callback){
-    let done=false;
-    const finish=value=>{if(!done){done=true;try{callback(value);}catch{}}};
+    let done=false;sharingRequests++;
+    const finish=value=>{if(!done){done=true;sharingRequests--;try{callback(value);}catch{}}};
     const valid=()=>!locked&&request.userGesture&&request.videoRequested&&request.frame&&request.frame===request.frame.top&&hooks.trustedOrigin(request.securityOrigin)&&hooks.trustedOrigin(request.frame.url);
     try{
       if(!valid())return finish(null);
@@ -148,6 +180,6 @@ function createRuntime(hooks){
       finish({video:choose[result.response-1]}); // No system audio capture requested/granted on Linux.
     }catch{finish(null);}
   }
-  return {isLocked,lock,showUnlock,startLocked,openPanel,closePanel,checkUpdate,trackDownload,share};
+  return {isLocked,lock,showUnlock,startLocked,openPanel,closePanel,checkUpdate,trackDownload,share,notifyConnection,hasActiveDownloads:()=>downloads.some(d=>!!d.item),isChoosingCapture:()=>sharingRequests>0};
 }
 module.exports={createRuntime};

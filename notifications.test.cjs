@@ -46,8 +46,9 @@ test('notification activation restores minimized and hidden windows without forc
   const window = { isDestroyed: () => false, isMinimized: () => true,
     isVisible: () => false, isMaximized: () => false };
   for (const name of ['restore', 'maximize', 'show', 'moveTop', 'focus']) window[name] = () => calls.push(name);
+  window.setSkipTaskbar = value => { assert.equal(value,false);calls.push('taskbar'); };
   assert.equal(restoreWindow(window, true), true);
-  assert.deepEqual(calls, ['restore', 'maximize', 'show', 'moveTop', 'focus']);
+  assert.deepEqual(calls, ['restore', 'maximize', 'show', 'taskbar', 'moveTop', 'focus']);
   assert.equal(restoreWindow({ isDestroyed: () => true }), false);
 });
 test('sandbox preload preserves web notification instance and only routes real clicks', () => {
@@ -79,4 +80,60 @@ test('sandbox preload preserves web notification instance and only routes real c
   assert.equal(sends, 0);
   listener({ isTrusted: true });
   assert.equal(sends, 1);
+});
+
+test('hidden tray window regains a taskbar entry without changing size or maximization', () => {
+  const calls = [];
+  const win = {isDestroyed:()=>false,isMinimized:()=>false,isVisible:()=>false,isMaximized:()=>false,
+    show:()=>calls.push('show'),setSkipTaskbar:value=>{assert.equal(value,false);calls.push('taskbar');},
+    moveTop:()=>{throw Error('unsupported compositor');},focus:()=>calls.push('focus')};
+  assert.equal(restoreWindow(win),true);
+  assert.deepEqual(calls,['show','taskbar','focus']);
+});
+
+test('Wayland restore does not impose X11 stacking; taskbar and focus requests still occur',()=>{
+  const calls=[];
+  const win={isDestroyed:()=>false,isVisible:()=>true,isMinimized:()=>true,isMaximized:()=>false,
+    restore:()=>calls.push('restore'),maximize:()=>calls.push('maximize'),show:()=>calls.push('show'),
+    setSkipTaskbar:flag=>{assert.equal(flag,false);calls.push('taskbar');},
+    moveTop:()=>assert.fail('native Wayland must not force stacking'),focus:()=>calls.push('focus')};
+  assert.equal(restoreWindow(win,true,'wayland'),true);
+  assert.deepEqual(calls,['restore','maximize','show','taskbar','focus']);
+});
+
+test('close to tray truly hides the same window and never relies on minimization', () => {
+  const {hideWindowToTray}=require('./notifications.cjs');
+  const calls=[];
+  const win={
+    isDestroyed:()=>false,hide:()=>calls.push('hide'),
+    minimize:()=>assert.fail('minimized windows may remain in the Zorin taskbar'),
+    setSkipTaskbar:()=>assert.fail('do not rely on an exclusion hint')
+  };
+  assert.equal(hideWindowToTray(win),true);
+  assert.deepEqual(calls,['hide']);
+  assert.equal(hideWindowToTray({isDestroyed:()=>true}),false);
+  assert.equal(hideWindowToTray(null),false);
+});
+test('X11 repeated closing to tray and opening hides and reuses the same window',()=>{
+  const {hideWindowToTray}=require('./notifications.cjs');
+  const calls=[];let visible=true;
+  const win={isDestroyed:()=>false,isVisible:()=>visible,isMinimized:()=>false,isMaximized:()=>false,
+    hide:()=>{calls.push('hide');visible=false;},show:()=>{calls.push('show');visible=true;},
+    setSkipTaskbar:value=>calls.push('hint:'+value),minimize:()=>assert.fail('must hide, not minimize'),
+    moveTop:()=>calls.push('top'),focus:()=>calls.push('focus')};
+  for(let i=0;i<5;i++){
+    assert.equal(hideWindowToTray(win),true);
+    assert.equal(visible,false);
+    assert.equal(restoreWindow(win,false,'x11'),true);
+    assert.equal(visible,true);
+  }
+  assert.deepEqual(calls,Array(5).fill(['hide','hint:false','show','hint:false','top','focus']).flat());
+});
+test('X11 restore of actually hidden window reasserts the taskbar hint after mapping',()=>{
+  const calls=[];let visible=false;
+  const win={isDestroyed:()=>false,isVisible:()=>visible,isMinimized:()=>false,isMaximized:()=>false,
+    show:()=>{calls.push('show');visible=true;},setSkipTaskbar:value=>calls.push('hint:'+value),
+    maximize:()=>calls.push('maximize'),moveTop:()=>calls.push('top'),focus:()=>calls.push('focus')};
+  assert.equal(restoreWindow(win,true,'x11'),true);
+  assert.deepEqual(calls,['hint:false','show','maximize','hint:false','top','focus']);
 });

@@ -6,7 +6,7 @@
 
 **Een onofficiële WhatsApp Web-desktopapp voor Linux.** AWhatsapp biedt de echte [WhatsApp Web](https://web.whatsapp.com/) in een eigen venster met integratie in het Linux-bureaublad. De app is niet verbonden aan WhatsApp of Meta.
 
-**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.1 (testversie)
+**Maker:** André Scheermeijer · **Licentie:** MIT · **Versie:** 0.2.9
 
 ## Functionaliteit
 
@@ -22,20 +22,21 @@
 
 ## Downloaden
 
-1. Open [GitHub Actions – Linux packages](https://github.com/Andre21372/awhatsapp/actions/workflows/build.yml).
-2. Kies de nieuwste **geslaagde** build van de gewenste versie. Log in bij GitHub als toegang vereist is.
-3. Controleer je processorarchitectuur met `uname -m`. Kies bij `x86_64` het pakket **AWhatsapp-linux-x64** en bij `aarch64` het pakket **AWhatsapp-linux-arm64**.
-4. Download onder **Artifacts** het ZIP-bestand en pak het uit in een nieuwe map.
-5. Controleer desgewenst de checksums vanuit de uitgepakte map: `sha256sum -c SHA256SUMS-x64.txt` (of `SHA256SUMS-arm64.txt` voor ARM64).
+1. Open [GitHub Releases](https://github.com/Andre21372/awhatsapp/releases/latest) en kies onder Assets een installatiepakket.
+2. Controleer je processorarchitectuur met `uname -m` (of `dpkg --print-architecture` op Debian-systemen): `x86_64` / `amd64` of `aarch64` / `arm64`. Installeer geen ARM64-pakket op een AMD64-systeem.
+3. Kies DEB voor Debian-gebaseerde distributies, RPM voor geschikte RPM-distributies of AppImage waar ondersteund. Download ook het SHA256SUMS-bestand voor de juiste architectuur.
+4. Voer in de downloadmap `sha256sum --ignore-missing -c SHA256SUMS-x64.txt` uit (of `SHA256SUMS-arm64.txt`). Het gedownloade pakket moet OK melden voordat je installeert.
+
+Ontwikkelversies blijven beschikbaar als ZIP-artifacts van geslaagde [GitHub Actions-builds](https://github.com/Andre21372/awhatsapp/actions/workflows/build.yml); het zijn geen officiële releases. Checksums controleren de gedownloade bytes maar zijn geen onafhankelijke digitale handtekeningen.
 
 ## Installeren
 
-Open een terminal in de uitgepakte map. Kies één pakketformaat. Vervang zo nodig het versienummer door dat van jouw gedownloade pakket.
+Open een terminal in de map met het gedownloade pakket. Kies één pakketformaat. Vervang zo nodig het versienummer door dat van jouw gedownloade pakket.
 
 ### Zorin OS, Ubuntu, Debian en Linux Mint (.deb)
 
 ```bash
-sudo apt install ./AWhatsapp_0.2.1_amd64.deb
+sudo apt install ./AWhatsapp_0.2.9_amd64.deb
 ```
 
 Voor ARM64 gebruik je het bestand dat eindigt op `_arm64.deb`. Start de app via het applicatiemenu of met `awhatsapp` (zonder sudo).
@@ -52,7 +53,7 @@ sudo dnf install ./AWhatsapp-*.rpm
 sudo zypper install ./AWhatsapp-*.rpm
 ```
 
-Zorg dat bij deze RPM-opdrachten slechts één bijpassend RPM-bestand in de map staat.
+Zorg dat bij deze RPM-opdrachten slechts één bijpassend RPM-bestand in de downloadmap staat.
 
 ### Arch Linux, Manjaro en overige distributies (AppImage)
 
@@ -75,7 +76,7 @@ De app gebruikt een eigen profiel, onafhankelijk van je normale browser. De besc
 
 ## Systeemvak en instellingen
 
-Klik op het AWhatsapp-pictogram in het systeemvak van de taakbalk. Het menu bevat openen, instellingen, opnieuw laden, aanmeldsessie wissen, help, afsluiten en **Info over AWhatsapp**. De menubalk is standaard verborgen; druk op **Alt** om het reservemenu te openen.
+Klik op het AWhatsapp-pictogram in het systeemvak van de taakbalk. Het menu bevat alleen **AWhatsapp weergeven** (verborgen/geminimaliseerd) of **AWhatsapp verbergen** (zichtbaar), **Instellingen**, **Over AWhatsapp** en **Stop**. De vijf eigen pictogrammen volgen het lichte of donkere systeemthema. Het Linux-bureaublad bepaalt de uiteindelijke stijl en plaatsing van de pictogrammen. Alle instellingen en onderhoudsacties (waaronder downloads, updates, opnieuw laden, aanmeldsessie wissen en hulp) staan in één instellingenvenster. Er is geen menubalk, ook niet bij het indrukken van Alt. Als het systeemvak niet beschikbaar is, open je Instellingen met **Ctrl+,** in het hoofdvenster.
 
 | Instelling | Werking |
 | --- | --- |
@@ -83,7 +84,7 @@ Klik op het AWhatsapp-pictogram in het systeemvak van de taakbalk. Het menu beva
 | Geminimaliseerd starten | Het venster is bij starten geminimaliseerd. |
 | Sluiten naar systeemvak | Het venster verdwijnt, maar AWhatsapp blijft op de achtergrond actief. |
 
-De drie opties staan standaard uit, zijn onafhankelijk instelbaar en worden onthouden. Kies **AWhatsapp afsluiten** om het programma echt te beëindigen. Houd de AppImage bij automatisch starten op dezelfde locatie. Als jouw bureaublad het systeemvak niet ondersteunt, start AWhatsapp opnieuw om het bestaande venster terug te halen.
+De drie opties staan standaard uit, zijn onafhankelijk instelbaar en worden onthouden. Kies **Stop** om het programma echt te beëindigen. Houd de AppImage bij automatisch starten op dezelfde locatie. Als jouw bureaublad het systeemvak niet ondersteunt, start AWhatsapp opnieuw om het bestaande venster terug te halen.
 
 | Licht thema | Donker thema |
 | --- | --- |
@@ -103,7 +104,7 @@ AWhatsapp moet actief blijven voor desktopmeldingen. Gebruik daarom eventueel sl
 
 ## Bellen en videobellen
 
-Ga naar **Instellingen → Toestemmingen** en schakel microfoon en/of camera in. Bevestig de toestemming en laad WhatsApp opnieuw als dat nodig is. Controleer ook de microfoon en camera in de Linux-systeeminstellingen. Beëindig een actief gesprek voordat je rechten intrekt.
+Ga naar **Instellingen → Bellen en video** en schakel microfoon en/of camera in. Bevestig de toestemming en laad WhatsApp opnieuw als dat nodig is. Controleer ook de microfoon en camera in de Linux-systeeminstellingen. Beëindig een actief gesprek voordat je rechten intrekt.
 
 De belmogelijkheden hangen af van WhatsApp Web, je account en de hardware. Schermdelen vraagt een expliciete keuze van scherm of venster bij iedere aanvraag. Het hangt af van WhatsApp Web en de Linux-portal; systeemgeluid wordt niet gedeeld. Deze functionaliteit is nog niet op alle systemen bevestigd.
 
@@ -112,7 +113,7 @@ De belmogelijkheden hangen af van WhatsApp Web, je account en de hardware. Scher
 1. Sluit AWhatsapp volledig af via het systeemvak.
 2. Download en pak een nieuwere geslaagde build uit.
 3. Installeer het nieuwe DEB- of RPM-pakket met dezelfde installatieopdracht. Vervang bij AppImage het oude bestand op dezelfde locatie.
-4. Open AWhatsapp en controleer bij **Info over AWhatsapp** het versienummer.
+4. Open AWhatsapp en controleer bij **Over AWhatsapp** het versienummer.
 
 Op Zorin OS kun je de geïnstalleerde versie ook controleren met:
 
@@ -131,17 +132,17 @@ Schakel eerst **Starten met systeemstart** uit en sluit de app volledig af.
 - openSUSE: `sudo zypper remove awhatsapp`
 - AppImage: verwijder het uitvoerbare AppImage-bestand.
 
-Wil je ook lokale WhatsApp-sessiedata wissen, kies dan vóór het verwijderen **Aanmeldsessie wissen…**. Je moet daarna opnieuw koppelen. Verwijder het gekoppelde apparaat afzonderlijk via WhatsApp op je telefoon als je de serverkoppeling wilt intrekken. Het verwijderen van een pakket wist het gebruikersprofiel niet automatisch.
+Wil je ook lokale WhatsApp-sessiedata wissen, kies dan vóór het verwijderen **Instellingen → Onderhoud en hulp → Lokale aanmeldsessie wissen**. Je moet daarna opnieuw koppelen. Verwijder het gekoppelde apparaat afzonderlijk via WhatsApp op je telefoon als je de serverkoppeling wilt intrekken. Het verwijderen van een pakket wist het gebruikersprofiel niet automatisch.
 
 ## Problemen oplossen
 
 | Probleem | Oplossing |
 | --- | --- |
 | Downloaden lukt niet | Controleer of de build is geslaagd, log in bij GitHub en kies het correcte artifact. |
-| Systeemvakpictogram ontbreekt | Controleer systeemvak-/AppIndicator-ondersteuning. Gebruik Alt voor het reservemenu. |
+| Systeemvakpictogram ontbreekt | Controleer systeemvak-/AppIndicator-ondersteuning. Gebruik Ctrl+, in het hoofdvenster om Instellingen te openen. |
 | Geen desktopmelding | Controleer Niet storen, WhatsApp-meldingen en gebruik de testmelding. |
 | Geen taakbalkteller | Gebruik de testteller; niet ieder bureaublad ondersteunt een teller. |
-| Microfoon of camera werkt niet | Controleer Toestemmingen, laad WhatsApp opnieuw en controleer Linux. |
+| Microfoon of camera werkt niet | Controleer Instellingen → Bellen en video, laad WhatsApp opnieuw en controleer Linux. |
 | Opnieuw QR-code | Koppel opnieuw en controleer of het lokale profiel niet is gewist. |
 | AppImage start niet | Controleer uitvoerrechten en FUSE; gebruik zo mogelijk het native pakket. |
 
@@ -151,7 +152,7 @@ AWhatsapp gebruikt een geïsoleerd Chromium-venster met sandbox en zonder Node-i
 
 ## Teststatus en ontwikkeling
 
-Installatie, aanmelden, opnieuw openen, desktopmeldingen en taakbalkteller zijn door de gebruiker getest op Zorin OS. Systeemvak, opstartopties, themawisseling en vertalingen moeten nog in de praktijk worden bevestigd. Andere Linux-distributies, bijlagen en bellen/video worden nog nader getest. De automatische tests controleren onder meer beveiligingsregels, meldingen, opstartinstellingen, thema- en taalkeuze.
+AWhatsapp 0.2.9 heeft 73 geautomatiseerde regressietests en beide AMD64- en ARM64-builds doorstaan. De maker heeft de testversie op Zorin OS geïnstalleerd en goedgekeurd, inclusief het aangepaste systeemvakmenu. Andere distributies, ARM64-installatie, GNOME/KDE/Cinnamon/XFCE-combinaties, echte gesprekken, bijlagen, slaapstandherstel en precieze taakbalktiming vereisen bredere praktijktests. Dit is een vroege 0.x-release en geen garantie op volledige Linux-compatibiliteit.
 
 Zie de [Engelstalige README](README.md#development) voor bouwinstructies voor ontwikkelaars.
 
@@ -159,9 +160,9 @@ Zie de [Engelstalige README](README.md#development) voor bouwinstructies voor on
 
 Ontwikkeld door **André Scheermeijer** onder de [MIT-licentie](LICENSE). Copyright © 2026 André Scheermeijer. AWhatsapp is een onafhankelijk project; WhatsApp Web en onderdelen van derden blijven eigendom van hun respectieve rechthebbenden. Zie [Licenties van derden](THIRD_PARTY_NOTICES.md), [Merkgebruik](TRADEMARKS.md), [Bijdragen](CONTRIBUTING.md) en [Beveiligingsbeleid](SECURITY.md).
 
-## Uitgebreide desktopinstellingen (0.2.1)
+## Uitgebreide desktopinstellingen (0.2.2)
 
-Open **Systeemvak → Instellingen → Instellingen openen…** of druk Ctrl+, in het hoofdvenster. Hier staan alle opstart-, meldings-, toestemmings-, zoom-, spelling-, privacy-, download- en update-instellingen. Venstergrootte, positie (voor zover het bureaublad dit ondersteunt) en zoom worden onthouden. Het systeemvak toont 1–9 of 9+ ongelezen gesprekken; de taakbalkteller blijft beschikbaar.
+Open **Systeemvak → Instellingen** of druk Ctrl+, in het hoofdvenster. Hier staan alle opstart-, meldings-, toestemmings-, zoom-, spelling-, privacy-, download- en update-instellingen. Venstergrootte, positie (voor zover het bureaublad dit ondersteunt) en zoom worden onthouden. Het systeemvak toont 1–9 of 9+ ongelezen gesprekken; de taakbalkteller blijft beschikbaar.
 
 - **Niet storen:** onderdrukt eigen aanvullende meldingen en weigert nieuwe webmeldingsrechten. Bestaande systeemmeldingen en belgeluiden zijn niet gegarandeerd gedempt; gebruik daarvoor ook Niet storen in Linux.
 - **Privacymodus:** verbergt het chatvenster wanneer het niet actief is; geen versleuteling en geen bescherming tegen screenshots of andere lokale programma’s.
@@ -173,3 +174,28 @@ Open **Systeemvak → Instellingen → Instellingen openen…** of druk Ctrl+, i
 ### Openen via meldingen
 
 Een klik op een gewone WhatsApp Web-melding vanuit de pagina, testmelding of extra melding vraagt AWhatsapp het venster te herstellen en naar de voorgrond te brengen. Bij een actieve pincode blijft ontgrendeling vereist. De normale melding en eigen klikafhandeling van WhatsApp blijven intact. Service-worker-meldingen worden niet onderschept; Linux/Wayland kan het naar voren brengen beperken.
+
+### Openen vanuit het systeemvak en meldingsgeluid (0.2.2)
+
+- Het lichte/donkere systeemthema blijft automatisch gevolgd. Openen vanuit het systeemvak herstelt expliciet het taakbalkpictogram en werkt de teller bij, voor zover de vensterbeheerder dit ondersteunt.
+- Stel berichtgeluiden in WhatsApp Web zelf in. AWhatsapp bouwt deze instellingen niet dubbel. Eigen testmeldingen en extra ongelezenmeldingen vragen om stille desktopmeldingen; gewone WhatsApp-meldingen en gespreksaudio blijven ongewijzigd. De Linux-meldingsinstellingen blijven leidend.
+
+### Prestaties (0.2.4)
+
+- Geen periodieke controles in het instellingenvenster. Downloadvoortgang wordt bij wijzigingen gebundeld bijgewerkt; bij een verborgen venster worden geen updates ingepland.
+- Ongewijzigde systeemvakpictogrammen en menu’s worden niet opnieuw opgebouwd; ongewijzigde vensterposities worden niet opnieuw opgeslagen. Afgeronde downloadgeschiedenis blijft begrensd en bijbehorende listeners worden vrijgegeven.
+- WhatsApp Web blijft actief in het systeemvak met de normale achtergrondoptimalisatie van Chromium. Meldingen, badges en gesprekken worden niet bewust onderbroken. Werkelijke CPU- en RAM-winst en gesprekken moeten nog op een Linux-desktop worden getest. Zie het [meet- en testprotocol](PERFORMANCE.md).
+
+### Stabiliteit (0.2.5)
+
+- Herkenbare tijdelijke netwerkfouten bij het laden van de hoofdpagina worden met oplopende wachttijd opnieuw geprobeerd. Offline of onveilige situaties stellen de poging uit; certificaatfouten en onbekende fouten worden niet omzeild. Een reeds geladen WhatsApp-pagina wordt niet automatisch herladen alleen omdat het systeem offline gaat of ontwaakt.
+- Slaapstand pauzeert geplande herstelpogingen; na ontwaken wordt de teller bijgewerkt en alleen een mislukte paginalading opnieuw geprobeerd. Wayland-activering vermijdt het afdwingen van X11-vensterstapeling en de eerder gemaximaliseerde vensterstatus blijft behouden.
+- **Instellingen → Onderhoud en hulp → Status van de pagina** toont de paginalaad- en herstelstatus, niet de verbinding met de berichtenservers. Zie [stabiliteitstests](STABILITY.md) en [Changelog](CHANGELOG.md). Praktijktests op de Linux-desktops en echte gesprekken staan nog open.
+
+### Taakbalkherstel (0.2.7 testversie)
+
+Sluiten naar het systeemvak verbergt het venster daadwerkelijk op alle bureaubladen. Op X11 wordt de taakbalkvermelding vóór en na het tonen aangevraagd. De minimalisatie-aanpak van 0.2.6 is teruggedraaid omdat Zorin OS het pictogram zichtbaar liet. De precieze snelheid hangt af van het bureaublad en moet in de praktijk worden bevestigd.
+
+De weergeven/verbergen-optie werkt alleen op het hoofdvenster en beëindigt de app niet. Dit is onafhankelijk van de instelling Sluiten naar systeemvak. Bij pincodevergrendeling blijven alleen Openen en Afsluiten beschikbaar.
+
+Bekende beperking op Zorin OS: het taakbalkpictogram kan later verschijnen dan het hoofdvenster. Dit gedrag is ook waargenomen in AMusic; de precieze gemeenschappelijke Electron-/bureaubladoorzaak is niet vastgesteld.
