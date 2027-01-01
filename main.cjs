@@ -13,6 +13,7 @@ const { createMenuIconProvider } = require('./tray-menu-icons.cjs');
 const trayMenuIcon=createMenuIconProvider(nativeImage);
 const { cachedEffect, trayImageKey, dismissTrackedNotice } = require('./performance.cjs');
 const { createRecovery, transientFailure, recoverableNavigation, desktopSession, canRecoverPage } = require('./recovery.cjs');
+const {createQuickReplies}=require('./quick-reply-runtime.cjs');
 const { unreadTransition, notificationActivationAllowed, restoreWindow, hideWindowToTray } = require('./notifications.cjs');
 const { HOME, isTrusted, isExternal, isPermissionAllowed, mediaCheckAllowed, canOpenChild, browserUserAgent } = require('./policy.cjs');
 
@@ -23,6 +24,7 @@ let tray;
 let stopTrayTheme;
 let behavior = preferences();
 let runtime;
+let quickReplies;
 let recovery;
 let removePowerListeners;
 let navigationSerial=0;
@@ -239,7 +241,7 @@ function installNavigationGuards(wc, allowBlank = false) {
   });
   wc.on('did-create-window', (child, details) => {
     child.setMenu(null);
-    callWindows.add(child);
+    callWindows.add(child);quickReplies?.refresh();
     child.on('closed', () => callWindows.delete(child));
     const contents = child.webContents;
     if (details.url === 'about:blank') trustedChildren.add(contents);
@@ -315,10 +317,12 @@ function applyPrivacy() {
   }).catch(()=>{});
 }
 function closeNotices(){
+  quickReplies?.clear();
   for(const notice of activeNotifications)dismissNotice(notice);
   activeNotifications.clear();unreadNotice=null;testNotice=null;
 }
 function refreshSettings(){
+  quickReplies?.refresh();
   if(behavior.dnd||runtime?.isLocked())closeNotices();
   refreshTrayBadge();applyPrivacy();makeMenu();
 }
@@ -326,7 +330,7 @@ function panelState(){
   let startup='foreign';try{startup=status(autostartPath());}catch{}
   return {autostart:startup==='enabled',autostartAvailable:app.isPackaged&&startup!=='foreign',
     trayAvailable:!!(tray&&!tray.isDestroyed()),audio:mediaGrants.has('audio'),video:mediaGrants.has('video'),
-    fallback,spellLanguages:webSession?.getSpellCheckerLanguages()||[],
+    fallback,quickReply:behavior.quickReply,quickReplySupported:quickReplies?.supported()===true,spellLanguages:webSession?.getSpellCheckerLanguages()||[],
     connection:recovery?.status()||'idle'};
 }
 function localized(n,e){return translator(languageFor(app.getPreferredSystemLanguages(),app.getLocale()))(n,e);}
@@ -361,7 +365,7 @@ async function panelSet(request,stillAuthorized=()=>true){
         if(result.response!==1||!stillAuthorized()||runtime?.isLocked())return {ok:false};
       }
       if(!savePreferences(value))return {ok:false};
-    }else if(['startMinimized','closeToTray','dnd','privacy','spellcheck','checkUpdates'].includes(key)){
+    }else if(['startMinimized','closeToTray','dnd','privacy','spellcheck','checkUpdates','quickReply'].includes(key)){
       if(typeof value!=='boolean'||(key==='closeToTray'&&value&&!panelState().trayAvailable))return {ok:false};
       if(!savePreferences(fallback,mediaGrants,{...behavior,[key]:value}))return {ok:false};
       if(key==='spellcheck')applySpelling();
@@ -380,7 +384,8 @@ function panelSetPin(value){
   const ok=savePreferences(fallback,mediaGrants,{...behavior,pin});
   makeMenu();return {ok,message:ok?localized('Pincode bijgewerkt.','PIN updated.'):''};
 }
-function testNoticeFromPanel(parent){
+function testNoticeFromPanel(parent,kind){
+  if(kind==='quick-reply')return quickReplies?.testNotice()===true;
   if(behavior.dnd||runtime?.isLocked())return false;
   dismissNotice(testNotice);
   testNotice=showNotification(localized('Dit is een testmelding van AWhatsapp.','This is an AWhatsapp test notification.'),error=>{
@@ -597,6 +602,8 @@ async function start() {
     }
   });
   const wc = win.webContents;
+  quickReplies=createQuickReplies({contents:wc,icon,t:localized,language:()=>languageFor(app.getPreferredSystemLanguages(),app.getLocale()),trusted:isTrusted,showMain,
+    state:()=>({enabled:behavior.quickReply,dnd:behavior.dnd,privacy:behavior.privacy,locked:runtime.isLocked(),call:callWindows.size>0})});
   installRecovery(wc);
   // Retain window-local shortcuts without exposing a second menu bar.
   wc.on('before-input-event',(event,input)=>{
@@ -631,13 +638,13 @@ async function start() {
   wc.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
     // Electron 45 passes navigation details in the event; keep compatibility with older positional args.
     const details = _event;
-    if ((details.isMainFrame ?? isMainFrame) && !(details.isSameDocument ?? isInPlace)) {privacyKey=null;resetUnread();}
+    if ((details.isMainFrame ?? isMainFrame) && !(details.isSameDocument ?? isInPlace)) {quickReplies?.clear();privacyKey=null;resetUnread();}
   });
   wc.on('did-navigate', (_event,url,httpResponseCode)=>{
     if(isTrusted(url)&&httpResponseCode>=200&&httpResponseCode<400)recovery.success();
   });
   wc.on('did-finish-load', () => { wc.setZoomFactor(behavior.zoom);onPageTitle(wc.getTitle());applyPrivacy(); });
-  wc.on('render-process-gone', () => { recovery.error();resetUnread(); });
+  wc.on('render-process-gone', () => { quickReplies?.clear();recovery.error();resetUnread(); });
   win.on('closed', () => {
     recovery?.stop();removePowerListeners?.();
     for (const child of callWindows) if (!child.isDestroyed()) child.destroy();
@@ -661,7 +668,7 @@ async function start() {
       else app.quit();
     } finally { loadingError = false; }
   });
-  // The remote page has only a sandboxed, activation-only notification bridge; settings IPC remains restricted to the local panel.
+  // The remote page's sandboxed bridge is restricted to notification activation and opt-in eligible notices; reply submission belongs only to the local reply window.
   makeMenu();
   win.setMenu(null);
   const initial=await navigateHome();

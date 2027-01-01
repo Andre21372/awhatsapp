@@ -127,7 +127,7 @@ function createRuntime(hooks){
       case 'clearDir': return hooks.set({key:'downloadDir',value:''});
       case 'pin': return hooks.setPin(value);
       case 'lock': lock();return reply(true);
-      case 'testNotice': if(state().dnd)return reply(false,t('Niet storen is ingeschakeld.','Do not disturb is enabled.'));return reply(hooks.testNotice(panel)!==false);
+      case 'testNotice': if(state().dnd)return reply(false,t('Niet storen is ingeschakeld.','Do not disturb is enabled.'));return reply(hooks.testNotice(panel,value==='quick-reply'?'quick-reply':undefined)!==false);
       case 'testBadge': hooks.testBadge();return reply(true);
       case 'deviceTest': return hooks.deviceTest();
       case 'reload': return hooks.reload();
