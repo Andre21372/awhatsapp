@@ -24,6 +24,16 @@ De [stabiele APT- en RPM-softwarebronnen](https://andre21372.github.io/awhatsapp
 - Info-venster met versie en naam van de maker.
 - Centraal instellingenvenster, venster- en zoomgeheugen, spellingcontrole, niet storen, privacymodus, pincode, downloadbeheer, schermdelen en updatecontrole.
 
+## Experimenteel: snel antwoorden (0.2.10-testversie)
+
+Dit is een ontwikkelversie; de stabiele pakketten en installatie-instructies blijven versie 0.2.9.
+1. Open Instellingen → Meldingen en zet **Snel antwoorden (test)** aan.
+2. Kies **Snel antwoord** onder Meldingen testen. Klik op Beantwoorden in de desktopmelding, typ een testtekst en verstuur: er wordt niets naar WhatsApp gestuurd.
+3. Laat iemand een bericht sturen terwijl AWhatsapp in het systeemvak staat. Als de echte melding de knop Beantwoorden toont, kun je het kleine lokale antwoordvenster proberen.
+4. Ontbreekt de knop of kan het gesprek niet eenduidig worden gecontroleerd, open het gesprek en antwoord handmatig. Controleer altijd de daadwerkelijke verzending; een concept kan bij een mislukte poging blijven staan.
+
+De functie vereist ondersteuning voor meldingsknoppen en een herkenbaar gesprekskenmerk van WhatsApp Web. Een invoerveld in de native Linux-melding zelf wordt niet aangeboden. De optie staat standaard uit, werkt niet bij privacymodus, niet storen, vergrendeling of actieve oproepen, en bewaart geen berichtinhoud op schijf. Praktijktests op Zorin OS en andere omgevingen moeten nog plaatsvinden.
+
 ## Downloaden
 
 1. Open [GitHub Releases](https://github.com/Andre21372/awhatsapp/releases/latest) en kies onder Assets een installatiepakket.

@@ -67,7 +67,7 @@ test('sandbox preload preserves web notification instance and only routes real c
     require: () => ({
       contextBridge: { exposeInMainWorld: (name, fn) => { window[name] = fn; },
         executeInMainWorld: ({func,args}) => func(...args) },
-      ipcRenderer: { send: channel => { assert.equal(channel, 'awhatsapp:notification-activate'); sends++; } }
+      ipcRenderer: { on:()=>{}, sendSync:()=>false, send: channel => { assert.equal(channel, 'awhatsapp:notification-activate'); sends++; } }
     })
   };
   vm.runInNewContext(fs.readFileSync(require.resolve('./notification-preload.cjs'), 'utf8'), sandbox);

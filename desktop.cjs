@@ -63,7 +63,7 @@ function pinGate(now = Date.now) {
 function preferences(raw = {}) {
   return {
     startMinimized: raw.startMinimized === true, closeToTray: raw.closeToTray === true,
-    dnd: raw.dnd === true, privacy: raw.privacy === true,
+    dnd: raw.dnd === true, privacy: raw.privacy === true, quickReply: raw.quickReply === true,
     spellcheck: raw.spellcheck !== false, zoom: zoomValue(raw.zoom),
     downloadDir: typeof raw.downloadDir==='string' && path.isAbsolute(raw.downloadDir) ? raw.downloadDir : '',
     bounds: readBounds(raw.bounds), maximized: raw.maximized === true,

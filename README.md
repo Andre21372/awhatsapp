@@ -24,6 +24,16 @@ The [stable APT and RPM repositories](https://andre21372.github.io/awhatsapp/) p
 - Info dialog with version and developer information.
 - Central native settings window, remembered window geometry and zoom, system-language spelling dictionaries, optional PIN lock and privacy screen, Do Not Disturb, download history, screen sharing and release-check support.
 
+## Experimental: quick reply (0.2.10 preview)
+
+This is a development preview; stable packages and installation instructions remain at 0.2.9.
+1. Open Settings → Notifications and enable **Quick reply (preview)**.
+2. Select **Quick reply** under Test notifications. Click Reply in the desktop notification, enter test text and submit: nothing is sent to WhatsApp.
+3. Receive a message while AWhatsapp is hidden in the tray. If the real notification offers Reply, try the small local reply window.
+4. If the button is absent or the destination cannot be verified, open the chat and reply manually. Always verify actual delivery; a failed attempt may leave a draft.
+
+Requires desktop notification actions and a recognizable WhatsApp Web conversation identifier. Native inline input is not provided. Disabled by default and unavailable in privacy mode, Do Not Disturb, locked sessions and active calls. No message content is saved to disk by this feature. Live acceptance on Zorin OS and other desktops is still pending.
+
 ## Download
 
 1. Open [GitHub Releases](https://github.com/Andre21372/awhatsapp/releases/latest) and choose a package from Assets.

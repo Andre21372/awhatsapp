@@ -2,6 +2,12 @@
 
 Versions 0.2.2 through 0.2.8 were development previews. 0.2.9 is the first planned public release, following acceptance of the 0.2.9 preview on Zorin OS. Other desktop environments remain unverified.
 
+## 0.2.10 — Quick reply preview (not released)
+- Optional, disabled-by-default Reply action for Linux notification servers supporting actions. Opens a small local reply window, not a native inline text field.
+- Require an exact conversation identifier and independently verified active conversation and empty composer; otherwise keep the normal notification or require manual reply. Never automatically retry sending.
+- Disable quick reply in privacy mode, Do Not Disturb, locked sessions and active calls. Keep reply metadata temporarily in memory only.
+- Add a synthetic notification test that never sends a WhatsApp message. Live WhatsApp Web and desktop acceptance is still required.
+
 ## 0.2.9 — Public release
 - Includes the cumulative preview changes below. Zorin OS acceptance recorded; 73 automated tests and AMD64/ARM64 builds passed.
 - Known limitation: taskbar appearance may lag after restoring a tray-hidden window on Zorin OS; exact shared Electron/desktop cause is unconfirmed.
